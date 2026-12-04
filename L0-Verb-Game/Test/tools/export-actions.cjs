@@ -7,10 +7,12 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const gameDir = path.join(__dirname, '..', '..', 'Game');
-const MODULES = ['catalog.js', 'tween.js', 'rig.js', 'keyposes.js', 'scenes.js', 'animation.js', 'animals.js'];
+const sharedDir = path.join(__dirname, '..', '..', '..', 'shared');
+const SHARED_MODULES = ['motion/tween.js', 'motion/rig.js', 'actions/worldModels.js', 'actions/keyframes.js', 'motion/sample.js', 'kits/fx.js', 'kits/props.js', 'actions/meta.js', 'kits/composer.js', 'kits/reactions.js', 'adapters/profiles.js', 'adapters/renderers.js'];
+const GAME_MODULES = ['catalog.js', 'tween.js', 'rig.js', 'keyposes.js', 'scenes.js', 'animation.js', 'animals.js'];
 
-function readModule(file) {
-  return fs.readFileSync(path.join(gameDir, file), 'utf8').replace(/<\/script/g, '<\\/script');
+function readModule(dir, file) {
+  return fs.readFileSync(path.join(dir, file), 'utf8').replace(/<\/script/g, '<\\/script');
 }
 
 const CSS = `
@@ -446,7 +448,10 @@ Object.assign(root.L0VerbGame = root.L0VerbGame || {}, {
   keyposesKeys: id => (root.L0VerbGame.keyposes.KEYFRAMES[id] || { keys: [] }).keys
 });
 `;
-  const moduleScripts = MODULES.map(file => '<script>\n' + readModule(file) + '\n</' + 'script>').join('\n');
+  const moduleScripts = [
+    ...SHARED_MODULES.map(file => [sharedDir, file]),
+    ...GAME_MODULES.map(file => [gameDir, file])
+  ].map(([dir, file]) => '<script>\n' + readModule(dir, file) + '\n</' + 'script>').join('\n');
   const shimScript = '<script>(function(root){' + keyposesKeysShim.replace(/<\/script/g, '<\\/script') + '})(typeof globalThis !== "undefined" ? globalThis : this);</' + 'script>';
   const viewerScript = '<script>var root0 = typeof globalThis !== "undefined" ? globalThis : this;\n' + VIEWER.replace(/<\/script/g, '<\\/script') + '\n</' + 'script>';
   const html = '<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
