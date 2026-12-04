@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ee">
+  <title>绒绒猜猜屋</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23d77d61'/%3E%3Ccircle cx='11' cy='11' r='5' fill='%23fff1dc'/%3E%3Ccircle cx='29' cy='11' r='5' fill='%23fff1dc'/%3E%3Ccircle cx='20' cy='22' r='12' fill='%23fff1dc'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="11" cy="11" r="5"/><circle cx="29" cy="11" r="5"/><circle cx="20" cy="21" r="13"/><ellipse cx="20" cy="25" rx="6" ry="4" fill="#fbe9d5"/><circle cx="15.5" cy="19" r="1.3" fill="#fff"/><circle cx="24.5" cy="19" r="1.3" fill="#fff"/><circle cx="20" cy="23.5" r="1.2" fill="#a65d4c"/></svg></span>
+        <span><strong>绒绒猜猜屋</strong><small>陪你慢慢发现小美好</small></span>
+      </div>
+      <div class="header-actions">
+        <button class="text-button" id="help-button" type="button"><span class="help-icon" aria-hidden="true">?</span> 玩法说明</button>
+        <button class="sound-button" id="sound-button" type="button" aria-label="开启声音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path class="sound-waves" d="M16 9c1.5 1.6 1.5 4.4 0 6M18.5 6.5c3 3 3 8 0 11"/><path class="sound-off" d="m17 10 4 4m0-4-4 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">LITTLE CLUES, BIG SURPRISES <span aria-hidden="true">✳</span></p>
+      <h1>一点一点，认出小可爱</h1>
+      <p>跟着线索慢慢观察，猜猜今天遇见了谁。</p>
+    </section>
+    <div class="layout">
+      <section class="game-column" aria-label="猜猜游戏">
+        <div class="progress-strip">
+          <div><span class="progress-label">正在观察</span><strong id="round-counter">01 <span>/ 20</span></strong></div>
+          <div class="progress-middle"><div class="progress-top"><span>探索进度</span><span id="completed-count">已完成 0 / 20</span></div><div class="progress-track"><span id="overall-progress"></span></div></div>
+          <button class="restart-link" id="restart-button" type="button">重新开始</button>
+        </div>
+        <article class="game-card">
+          <div class="clue-header"><div><span class="small-label">正在发现</span><strong id="clue-counter">线索 01 <span>/ 04</span></strong></div><div id="steps" class="steps" aria-label="线索进度"></div></div>
+          <div id="scene" class="scene"></div>
+          <div class="question-block"><h2 id="question"></h2><p id="hint"></p></div>
+          <div id="options" class="options" aria-label="选择答案"></div>
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+        </article>
+      </section>
+      <aside class="sidebar">
+        <section class="side-card notebook">
+          <div class="side-heading"><div><p class="side-kicker">LITTLE NOTES</p><h2>本轮观察手记</h2></div><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Zm2 4h7M8 11h7M8 15h5"/></svg></span></div>
+          <p class="side-desc">每发现一点，就记下来。</p>
+          <div id="notes" class="notes"></div>
+          <div class="note-bottom"><span aria-hidden="true">✳</span> 细心的小观察家，真棒！</div>
+        </section>
+        <section class="side-card collection">
+          <div class="side-heading"><div><p class="side-kicker">YOUR COLLECTION</p><h2>小小观察家</h2></div><span class="star-badge" aria-hidden="true">✦</span></div>
+          <div class="star-line"><strong id="star-count">0</strong><span> / 80 颗星</span></div>
+          <p class="side-desc">首次猜中收集一颗星</p>
+          <div id="round-dots" class="round-dots" aria-label="20 轮观察进度"></div>
+          <div class="dots-key"><span><i class="key-current"></i>正在观察</span><span><i class="key-done"></i>已完成</span></div>
+        </section>
+        <p class="cozy-tip"><span aria-hidden="true">✳</span> 不着急，仔细看看每一个小细节。</p>
+      </aside>
+    </div>
+  </main>
+  <footer>慢慢观察，每个小可爱都有惊喜 <span aria-hidden="true">✳</span></footer>
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"></section>
+  </div>
+</body>
+</html>

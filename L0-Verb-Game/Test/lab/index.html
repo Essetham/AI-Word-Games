@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动画实验室</title>
+<style>
+  body { margin: 0; font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif; background: #fdf6ec; color: #263d4a; }
+  main { max-width: 1000px; margin: 0 auto; padding: 12px 16px; }
+  h1 { font-size: 18px; margin: 4px 0 8px; }
+  #stage { background: #fff; border: 2px solid #e7c9a6; border-radius: 12px; display: block; width: 100%; height: auto; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  button { font: inherit; padding: 4px 12px; border: 2px solid #263d4a; border-radius: 8px; background: #fff; cursor: pointer; }
+  button.on { background: #263d4a; color: #fff; }
+  #scrub { flex: 1; min-width: 240px; }
+  #info { font-family: Consolas, monospace; min-width: 260px; }
+  .keys button { font-size: 13px; }
+  label { user-select: none; }
+  .hint { color: #7a8c99; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar" id="verbs">动画：</div>
+  <h1><span id="title"></span> <span class="hint">版本 <b id="ver"></b></span></h1>
+  <svg id="stage" viewBox="0 0 960 720"></svg>
+  <div class="bar">
+    <button id="play" class="on">❚❚ 暂停</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0">
+    <span id="info"></span>
+  </div>
+  <div class="bar">
+    速度 <span id="speeds"></span>
+    <label><input id="loop" type="checkbox" checked> 循环</label>
+    <label><input id="onion" type="checkbox"> 显示所有关键帧（洋葱皮）</label>
+    <label><input id="trail" type="checkbox"> 手脚轨迹</label>
+    <label><input id="com" type="checkbox" checked> 胯部轨迹点（每 1/30 秒一个，间距均匀=匀速）</label>
+  </div>
+  <div class="bar keys" id="keys">关键帧：</div>
+  <p class="hint">空格 播放/暂停 · ← → 逐帧（1/30 秒） · 点击关键帧按钮跳到该帧 · ★ = 游戏里答对后主角停住的帧。</p>
+</main>
+<script src="../../Game/tween.js"></script>
+<script src="../../Game/rig.js"></script>
+<script src="../../Game/keyposes.js"></script>
+<script src="../../Game/scenes.js"></script>
+<script>
+  // ===== 实验数据：只改这里 =====
+  (function () {
+    const kp = L0VerbGame.keyposes, rig = L0VerbGame.rig, pose = kp.pose;
+    const WORRY = { mood: 0, eyes: 'squint', mouth: 'auto' };
+    const SMILE = { mood: 1, eyes: 'open', mouth: 'auto' };
+    const RUN = { mood: 1, eyes: 'open', mouth: 'open' };
+    const GY = 669;
+    const K = (id, label, p, extra = {}) => ({ id, label, pose: p, friend: null, props: {}, fx: [], ...extra });
+    const sin = d => Math.sin(d * Math.PI / 180);
+    const reach = (u, l) => 88 * (sin(u) + sin(l));
+    const wa = (a, b) => Math.atan2(b.x - a.x, b.y - a.y) * 180 / Math.PI;
+    // 用"胯部位置 + 脚的位置"摆姿势：feet 里的脚先按目标点解出膝盖，再转回角度；只有 pin 里的脚保留为钉地目标点
+    function figure(o, feet, pin = []) {
+      const base = { yaw: 90, ...o }, sk = rig.skeleton(kp.build(base, feet)), G = { ...(o.G || {}) };
+      for (const side of ['left', 'right']) if (feet[side + 'Foot']) G[side] = [wa(sk[side + 'Hip'], sk[side + 'Knee']), wa(sk[side + 'Knee'], sk[side + 'Foot'])];
+      return kp.build({ ...base, G }, Object.fromEntries(pin.map(n => [n, feet[n]])));
+    }
+    // 规则 5：每段时长 ∝ 胯部位移；缓动段（easeIn/easeOut）平均速度减半，位移按 2 倍计
+    function pace(keys, eases, metric = 'x') {
+      const d = (a, b) => metric === 'x' ? Math.abs(a.x - b.x) : metric === 'y' ? Math.abs(a.y - b.y) : Math.hypot(a.x - b.x, a.y - b.y);
+      const w = keys.map((k, i) => i ? d(k.pose, keys[i - 1].pose) * (eases[i - 1] === 'linear' ? 1 : 2) : 0);
+      const sum = w.reduce((a, b) => a + b, 0);
+      let acc = 0;
+      keys.forEach((k, i) => { acc += w[i]; k.t = 0.9 * acc / sum; k.ease = eases[i] || 'linear'; });
+      return keys;
+    }
+    const timed = (keys, ts, eases) => keys.map((k, i) => Object.assign(k, { t: ts[i], ease: eases[i] || 'linear' }));
+    const VERBS = {};
+
+    // ---------- run（已定稿） ----------
+    {
+      const BACK_X = 270.8, FOOT_X = 480;
+      const planted = o => kp.build({ ground: true, yaw: 90, ...o }, { rightFoot: ['rightFoot', 0, 0] });
+      const keys = [
+        K('ready', '站立，准备起跑', kp.build({ ground: true, x: 280, yaw: 90, A: { left: [-20, -20], right: [20, 20] }, G: { left: [-2, 0], right: [2, 0] }, face: WORRY }, { leftFoot: ['leftFoot', 0, 0] })),
+        K('drive', '后脚最后一蹬（腿蹬直），前腿高抬膝冲出', kp.build({ ground: true, x: BACK_X - reach(-25, -30), yaw: 90, lean: 14, A: { left: [50, 125], right: [-50, -110] }, G: { left: [-25, -30], right: [70, 10] }, face: RUN }, { leftFoot: ['leftFoot', 0, 0] })),
+        K('plant', '腾空后前脚大步着地，后脚已离地折起', planted({ x: FOOT_X - reach(30, 18), lean: 14, A: { left: [55, 135], right: [-55, -120] }, G: { left: [-30, -80], right: [30, 18] }, face: RUN })),
+        K('support', '前脚不动，重心移到前脚正上方，后腿向前收', planted({ x: FOOT_X - reach(22, -22), lean: 15, A: { left: [10, 80], right: [-15, -70] }, G: { left: [10, -80], right: [22, -22] }, face: RUN })),
+        K('push-off', '身体越过前脚，前腿在身后蹬直，另一膝前顶', planted({ x: FOOT_X - reach(-20, -26), lean: 15, A: { left: [-40, -110], right: [60, 140] }, G: { left: [60, -10], right: [-20, -26] }, face: RUN })),
+        K('flight', '蹬起离地腾空，前腿向后收', pose({ x: 610, y: 490, yaw: 90, lean: 15, A: { left: [-50, -130], right: [60, 150] }, G: { left: [45, 10], right: [-25, -75] }, face: { mood: 1, eyes: 'wide', mouth: 'open' } }))
+      ];
+      VERBS.run = { title: 'run 跑', version: 'v3 · 定稿', success: 5, keys: pace(keys, ['easeIn', 'linear', 'linear', 'linear', 'easeOut']) };
+    }
+
+    // ---------- walk ----------
+    {
+      // 双脚每帧都用目标点：着地脚钉住，摆动脚沿关键帧之间的直线走（先离地再前移，不贴地蹭）
+      const L1 = 380, R1 = 490, L2 = 600, foot = x => ({ x, y: GY }), BOTH = ['leftFoot', 'rightFoot'];
+      const keys = [
+        K('stand', '站立', figure({ x: 380, y: 495, A: { left: [4, 4], right: [8, 8] }, face: WORRY }, { leftFoot: foot(L1), rightFoot: foot(L1 + 6) }, BOTH)),
+        K('lift', '后脚踩住，前脚抬起迈出（小幅）', figure({ x: 405, y: 497, lean: 3, A: { left: [10, 18], right: [-6, -2] }, face: SMILE }, { leftFoot: foot(L1), rightFoot: { x: 422, y: 640 } }, BOTH)),
+        K('contact', '前脚跟着地，后脚尖还在地上（双脚支撑）', figure({ x: 435, y: 504, lean: 3, A: { left: [20, 35], right: [-20, -15] }, face: SMILE }, { leftFoot: foot(L1), rightFoot: foot(R1) }, BOTH)),
+        K('passing', '前脚踩住，重心在正上方，后脚离地经过', figure({ x: 490, y: 497, lean: 3, A: { left: [2, 10], right: [2, 8] }, face: SMILE }, { rightFoot: foot(R1), leftFoot: { x: 458, y: 638 } }, BOTH)),
+        K('reach', '后脚摆到前方空中，准备落下', figure({ x: 520, y: 500, lean: 3, A: { left: [-16, -10], right: [16, 28] }, face: SMILE }, { rightFoot: foot(R1), leftFoot: { x: 588, y: 652 } }, BOTH)),
+        K('contact-2', '另一脚跟着地（双脚支撑）', figure({ x: 545, y: 504, lean: 3, A: { left: [-20, -15], right: [20, 35] }, face: SMILE }, { rightFoot: foot(R1), leftFoot: foot(L2) }, BOTH))
+      ];
+      VERBS.walk = { title: 'walk 走路', version: 'v1 · 按规则重做：真正前进、脚不滑、匀速', success: 5, keys: pace(keys, ['easeIn', 'linear', 'linear', 'linear', 'easeOut']) };
+    }
+
+    // ---------- stop ----------
+    {
+      const BRAKE = { x: 490, y: GY };
+      const keys = [
+        K('dash', '快跑冲来（已在跑动中）', pose({ x: 300, y: 490, yaw: 90, lean: 15, A: { left: [55, 135], right: [-50, -110] }, G: { left: [-25, -75], right: [40, 5] }, face: WORRY })),
+        K('brake', '急刹：前脚远远蹬地，身体后仰', figure({ x: 410, y: 515, lean: -18, A: { left: [-70, -70], right: [80, 90] }, face: { mood: 1, eyes: 'wide', mouth: 'o' } }, { rightFoot: BRAKE, leftFoot: { x: 350, y: 650 } }, ['rightFoot'])),
+        K('absorb', '前脚钉住，屈膝缓冲减速到停，后脚收上来', figure({ x: 455, y: 530, lean: -10, A: { left: [-40, -45], right: [75, 90] }, face: { mood: 1, eyes: 'wide', mouth: 'o' } }, { rightFoot: BRAKE, leftFoot: { x: 442, y: 640 } }, ['rightFoot'])),
+        K('stopped', '双脚站稳，手臂前伸，掌心朝外', figure({ x: 465, y: 497, lean: -3, A: { left: [-15, -20], right: [84, 100, 'palm'] }, face: SMILE }, { rightFoot: BRAKE, leftFoot: { x: 445, y: GY } }, ['rightFoot', 'leftFoot']))
+      ];
+      // 开头已在跑动中 → 首段匀速；刹车段 easeOut 起始速度与冲刺速度相同；最后一段重心几乎不动，只是站稳
+      VERBS.stop = { title: 'stop 停下', version: 'v1 · 按规则重做：刹车脚钉地、连续减速', success: 2, keys: timed(keys, [0, 0.3, 0.55, 0.9], ['linear', 'easeOut', 'easeInOut']) };
+    }
+
+    // ---------- jump ----------
+    {
+      const feet = { leftFoot: { x: 465, y: GY }, rightFoot: { x: 495, y: GY } }, both = ['leftFoot', 'rightFoot'];
+      const keys = [
+        K('crouch', '下蹲蓄力，双臂后摆', figure({ x: 480, y: 530, yaw: 20, lean: 14, A: { left: [-60, -50], right: [60, 50] }, face: WORRY }, feet, both)),
+        K('push-off', '蹬直双腿，脚尖还在地上，双臂上摆', figure({ x: 480, y: 497, yaw: 20, lean: 4, A: { left: [120, 130], right: [120, 130] }, face: RUN }, feet, both)),
+        K('apex', '最高点，收腿，双臂上举', pose({ x: 480, y: 340, yaw: 20, A: { left: [-165, -165], right: [165, 165] }, G: { left: [70, 20], right: [80, 20] }, face: { mood: 1, eyes: 'squint', mouth: 'open' } })),
+        K('touchdown', '伸腿，脚尖刚碰地', figure({ x: 480, y: 497, yaw: 20, lean: 2, A: { left: [-100, -110], right: [100, 110] }, face: RUN }, feet, both)),
+        K('land', '屈膝缓冲落地', figure({ x: 480, y: 535, yaw: 20, lean: 8, A: { left: [-40, -60], right: [60, 40] }, face: RUN }, feet, both))
+      ];
+      // 重力规则：起跳加速(easeIn) → 上升减速(easeOut) → 下落加速(easeIn) → 落地缓冲减速(easeOut)
+      VERBS.jump = { title: 'jump 跳', version: 'v1 · 按规则重做：蹬地/落地脚钉地、重力节奏', success: 2, keys: pace(keys, ['easeIn', 'easeOut', 'easeIn', 'easeOut'], 'y') };
+    }
+
+    window.LAB = { durationMs: 2400, holdStartMs: 500, holdEndMs: 800, verbs: VERBS };
+    for (const [id, v] of Object.entries(VERBS)) kp.KEYFRAMES[id] = { ...kp.KEYFRAMES[id], prepare: 0, success: v.success, keys: v.keys };
+  })();
+</script>
+<script src="../../Game/animation.js"></script>
+<script>
+  (function () {
+    const app = L0VerbGame, rig = app.rig;
+    const $ = id => document.getElementById(id);
+    const stage = $('stage'), scrub = $('scrub'), info = $('info'), playBtn = $('play'), loopBox = $('loop'), onionBox = $('onion'), trailBox = $('trail'), comBox = $('com');
+    const total = LAB.holdStartMs + LAB.durationMs + LAB.holdEndMs;
+    let id, V, keys, t0, t1, ms = 0, speed = 1, playing = true, last = null;
+    const speedBtns = [0.1, 0.25, 0.5, 1].map(s => {
+      const b = document.createElement('button');
+      b.textContent = s + 'x'; b.onclick = () => { speed = s; speedBtns.forEach(x => x.classList.toggle('on', x === b)); };
+      if (s === 1) b.classList.add('on');
+      $('speeds').appendChild(b); return b;
+    });
+    const verbBtns = Object.keys(LAB.verbs).map(v => {
+      const b = document.createElement('button');
+      b.textContent = LAB.verbs[v].title; b.onclick = () => select(v);
+      $('verbs').appendChild(b); return [v, b];
+    });
+    const keyMs = k => LAB.holdStartMs + (k.t - t0) / (t1 - t0) * LAB.durationMs;
+    const tAt = m => t0 + Math.max(0, Math.min(1, (m - LAB.holdStartMs) / LAB.durationMs)) * (t1 - t0);
+    function select(v) {
+      id = v; V = LAB.verbs[v]; keys = V.keys; t0 = keys[0].t; t1 = keys[keys.length - 1].t; ms = 0;
+      location.hash = v;
+      verbBtns.forEach(([n, b]) => b.classList.toggle('on', n === v));
+      $('title').textContent = V.title; $('ver').textContent = V.version;
+      const keysEl = $('keys'); keysEl.textContent = '关键帧：';
+      keys.forEach((k, i) => {
+        const b = document.createElement('button');
+        b.textContent = `${i === V.success ? '★' : ''}${i + 1}. ${k.id}（${k.label}）`;
+        b.onclick = () => { setPlaying(false); ms = keyMs(k); render(); };
+        keysEl.appendChild(b);
+      });
+      render();
+    }
+    const ground = '<path d="M60 678 H900" stroke="#e7c9a6" stroke-width="5" stroke-linecap="round"/>';
+    const ghost = p => `<g opacity="0.18">${rig.drawFigure(p, 'hero')}</g>`;
+    function trail() {
+      const names = [['leftFoot', '#2b6171'], ['rightFoot', '#397b8c'], ['leftHand', '#c9792e'], ['rightHand', '#f4a24f']];
+      const pts = Object.fromEntries(names.map(([n]) => [n, []]));
+      for (let i = 0; i <= 120; i++) {
+        const sk = rig.skeleton(app.sampleAction(id, t0 + (t1 - t0) * i / 120).pose);
+        for (const [n] of names) pts[n].push(`${sk[n].x.toFixed(1)} ${sk[n].y.toFixed(1)}`);
+      }
+      return names.map(([n, c]) => `<path d="M${pts[n].join(' L')}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 4"/>`).join('');
+    }
+    function comDots() {
+      let out = '';
+      for (let f = 0; f <= LAB.durationMs / 1000 * 30; f++) {
+        const sk = rig.skeleton(app.sampleAction(id, tAt(LAB.holdStartMs + f * 1000 / 30)).pose);
+        out += `<circle cx="${sk.hip.x.toFixed(1)}" cy="${sk.hip.y.toFixed(1)}" r="3" fill="#e9764f"/>`;
+      }
+      return out;
+    }
+    function render() {
+      const t = tAt(ms), frame = app.sampleAction(id, t);
+      let svg = ground;
+      if (onionBox.checked) svg += keys.map(k => ghost(k.pose)).join('');
+      if (trailBox.checked) svg += trail();
+      if (comBox.checked) svg += comDots();
+      svg += rig.drawFigure(frame.pose, 'hero');
+      stage.innerHTML = svg;
+      scrub.value = Math.round(ms / total * 1000);
+      let k = 0; while (k + 1 < keys.length && t >= keys[k + 1].t) k++;
+      const at = keys.find(x => Math.abs(x.t - t) < 1e-6);
+      const actionMs = Math.max(0, Math.min(LAB.durationMs, ms - LAB.holdStartMs));
+      info.textContent = `${Math.round(actionMs)} ms / ${LAB.durationMs} · 帧 ${Math.round(actionMs / 1000 * 30)} · ` + (at ? `【${at.id}】` : `${keys[k].id} → ${keys[Math.min(k + 1, keys.length - 1)].id}`);
+    }
+    function setPlaying(v) { playing = v; playBtn.textContent = v ? '❚❚ 暂停' : '▶ 播放'; playBtn.classList.toggle('on', v); last = null; }
+    function tick(now) {
+      if (playing) {
+        if (last !== null) {
+          ms += (now - last) * speed;
+          if (ms >= total) { if (loopBox.checked) ms %= total; else { ms = total; setPlaying(false); } }
+        }
+        last = now; render();
+      }
+      requestAnimationFrame(tick);
+    }
+    playBtn.onclick = () => { if (!playing && ms >= total) ms = 0; setPlaying(!playing); };
+    scrub.oninput = () => { setPlaying(false); ms = scrub.value / 1000 * total; render(); };
+    onionBox.onchange = trailBox.onchange = comBox.onchange = render;
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setPlaying(false); ms = Math.max(0, Math.min(total, ms + (e.key === 'ArrowRight' ? 1 : -1) * 1000 / 30)); render(); }
+    });
+    select(LAB.verbs[location.hash.slice(1)] ? location.hash.slice(1) : 'run');
+    requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>

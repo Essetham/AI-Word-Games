@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动词脑洞剧场</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="tween.js"></script>
+  <script defer src="rig.js"></script>
+  <script defer src="keyposes.js"></script>
+  <script defer src="scenes.js"></script>
+  <script defer src="animation.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="theatre" aria-label="动词脑洞剧场">
+    <header class="hud">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span>动词脑洞剧场<small>VERB THEATRE</small></span></div>
+      <div class="stats"><span id="round">第 1 / 39 题</span><span id="stars">★ 0</span></div>
+      <div class="hud-actions"><button id="help" type="button">玩法</button><button id="sound" type="button" aria-pressed="false">声音：关</button><button id="restart" type="button">重开</button></div>
+    </header>
+    <section class="stage" aria-label="看动作猜单词">
+      <div class="stage-label">LOOK &amp; GUESS <span>✦</span></div>
+      <div id="scene" class="scene"></div>
+    </section>
+    <section class="answers" aria-label="选择答案">
+      <div class="prompt"><strong id="prompt">看看脑袋里的动作，选一个英文词！</strong><span id="feedback" role="status" aria-live="polite"></span></div>
+      <div id="options" class="options"></div>
+      <div class="bottom"><span class="keyboard-hint">键盘 1–4 选择 · 横屏更舒适</span><div><button id="replay" type="button" disabled>↻ 再看一次</button><button id="next" class="next" type="button" disabled>下一题 →</button></div></div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2><p id="dialog-text"></p>
+    <div class="dialog-actions"><button id="dialog-cancel" type="button">关闭</button><button id="dialog-confirm" class="next" type="button" hidden>确定</button></div>
+  </dialog>
+</body>
+</html>

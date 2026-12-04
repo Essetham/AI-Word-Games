@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>节奏动作地狱</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css?v=31">
+  <script defer src="catalog.js?v=28"></script>
+  <script defer src="tween.js"></script>
+  <script defer src="rig.js?v=28"></script>
+  <script defer src="keyposes.js?v=28"></script>
+  <script defer src="scenes.js?v=28"></script>
+  <script defer src="animation.js?v=28"></script>
+  <script defer src="audio.js?v=28"></script>
+  <script defer src="animals.js?v=28"></script>
+  <script defer src="game.js?v=32"></script>
+</head>
+<body>
+  <main class="theatre" aria-label="Verb Game">
+    <header class="topbar">
+      <div id="options" class="options" data-count="4"></div>
+      <div class="corner-wrap">
+        <button id="settings-btn" class="settings-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="设置">⚙</button>
+        <button id="quick-challenge-btn" class="quick-challenge-btn" type="button" hidden>挑战</button>
+        <div id="settings-menu" class="settings-menu" hidden>
+          <div id="settings-home">
+            <div class="settings-status">
+              <span id="round" class="stat-chip">自由 · 1</span>
+              <span class="stat-chip star-chip">★ <span id="stars">0</span></span>
+            </div>
+            <button id="open-words-page" type="button" class="words-entry"><span>📚 单词选择</span><span id="words-entry-count" class="words-entry-count">已选 4 / 39 ›</span></button>
+            <label class="settings-toggle">
+              <input id="rand-dist-toggle" type="checkbox">
+              <span>随机干扰项</span>
+            </label>
+            <label class="settings-toggle">
+              <input id="fever-toggle" type="checkbox">
+              <span>🔥 Fever 模式</span>
+            </label>
+            <div class="settings-section">
+              <div class="settings-label">Fever 动作数 <span id="fever-slots-val" class="bpm-val">3</span></div>
+              <div class="bpm-wrap">
+                <input id="fever-slots-slider" type="range" min="2" max="6" step="1" value="3" aria-label="Fever 动作数">
+              </div>
+            </div>
+            <div class="settings-section">
+              <div class="settings-label">模式</div>
+              <div id="mode-menu" class="mode-menu"></div>
+            </div>
+            <div class="settings-section">
+              <div class="settings-label">角色</div>
+              <div id="char-menu" class="char-menu"></div>
+            </div>
+            <div class="settings-section">
+              <div class="settings-label">BPM <span id="bpm-val" class="bpm-val">120</span></div>
+              <div class="bpm-wrap">
+                <input id="bpm-slider" type="range" min="70" max="180" step="2" value="120" aria-label="BPM">
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button id="challenge" type="button" class="challenge-btn">🔥 挑战设置</button>
+              <button id="sound" type="button" aria-pressed="true">🔊 音效</button>
+              <button id="restart" type="button">↻ 重开</button>
+            </div>
+          </div>
+          <div id="settings-words-page" hidden>
+            <div class="words-page-head">
+              <button id="words-back" type="button" class="words-back">← 返回</button>
+              <span class="words-page-title">单词选择</span>
+              <span id="words-page-count" class="words-page-count">4 / 39</span>
+            </div>
+            <div id="settings-word-picker"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <section class="stage">
+      <div class="stage-spotlight" aria-hidden="true"></div>
+      <div class="stage-floor" aria-hidden="true"></div>
+      <div id="timer-track" class="timer-track" hidden><div id="timer-fill" class="timer-fill"></div><span id="timer-label" class="timer-label"></span></div>
+      <div id="scene" class="scene"></div>
+      <svg id="stage-top-lights" class="stage-top-lights" viewBox="0 0 960 720" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="top-beam-0" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe169" stop-opacity="0.72"/>
+            <stop offset="45%" stop-color="#ffe169" stop-opacity="0.34"/>
+            <stop offset="85%" stop-color="#ffe169" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#ffe169" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="top-beam-1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe169" stop-opacity="0.72"/>
+            <stop offset="45%" stop-color="#ffe169" stop-opacity="0.34"/>
+            <stop offset="85%" stop-color="#ffe169" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#ffe169" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="top-beam-2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe169" stop-opacity="0.72"/>
+            <stop offset="45%" stop-color="#ffe169" stop-opacity="0.34"/>
+            <stop offset="85%" stop-color="#ffe169" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#ffe169" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="top-beam-3" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe169" stop-opacity="0.72"/>
+            <stop offset="45%" stop-color="#ffe169" stop-opacity="0.34"/>
+            <stop offset="85%" stop-color="#ffe169" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#ffe169" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="8" x2="960" y2="8" stroke="#1e3a42" stroke-width="6"/>
+      <g transform="translate(165 12)"><g class="lamp-pivot">
+        <polygon class="lamp-beam" points="-12,18 12,18 155,700 -155,700" fill="url(#top-beam-0)"/>
+        <line x1="0" y1="-12" x2="0" y2="-4" stroke="#182430" stroke-width="4"/>
+        <path d="M-11 -4 L11 -4 L8 14 L-8 14Z" fill="#263d4a" stroke="#182430" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M-8 14 L8 14 L6 18 L-6 18Z" fill="#182430"/>
+        <ellipse class="lamp-halo" cx="0" cy="18" rx="22" ry="9" fill="#ffe169" opacity="0.45"/>
+        <ellipse class="lamp-lens" cx="0" cy="18" rx="9" ry="4" fill="#ffe169"/>
+      </g></g>
+      <g transform="translate(375 12)"><g class="lamp-pivot">
+        <polygon class="lamp-beam" points="-12,18 12,18 155,700 -155,700" fill="url(#top-beam-1)"/>
+        <line x1="0" y1="-12" x2="0" y2="-4" stroke="#182430" stroke-width="4"/>
+        <path d="M-11 -4 L11 -4 L8 14 L-8 14Z" fill="#263d4a" stroke="#182430" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M-8 14 L8 14 L6 18 L-6 18Z" fill="#182430"/>
+        <ellipse class="lamp-halo" cx="0" cy="18" rx="22" ry="9" fill="#ffe169" opacity="0.45"/>
+        <ellipse class="lamp-lens" cx="0" cy="18" rx="9" ry="4" fill="#ffe169"/>
+      </g></g>
+      <g transform="translate(585 12)"><g class="lamp-pivot">
+        <polygon class="lamp-beam" points="-12,18 12,18 155,700 -155,700" fill="url(#top-beam-2)"/>
+        <line x1="0" y1="-12" x2="0" y2="-4" stroke="#182430" stroke-width="4"/>
+        <path d="M-11 -4 L11 -4 L8 14 L-8 14Z" fill="#263d4a" stroke="#182430" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M-8 14 L8 14 L6 18 L-6 18Z" fill="#182430"/>
+        <ellipse class="lamp-halo" cx="0" cy="18" rx="22" ry="9" fill="#ffe169" opacity="0.45"/>
+        <ellipse class="lamp-lens" cx="0" cy="18" rx="9" ry="4" fill="#ffe169"/>
+      </g></g>
+      <g transform="translate(795 12)"><g class="lamp-pivot">
+        <polygon class="lamp-beam" points="-12,18 12,18 155,700 -155,700" fill="url(#top-beam-3)"/>
+        <line x1="0" y1="-12" x2="0" y2="-4" stroke="#182430" stroke-width="4"/>
+        <path d="M-11 -4 L11 -4 L8 14 L-8 14Z" fill="#263d4a" stroke="#182430" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M-8 14 L8 14 L6 18 L-6 18Z" fill="#182430"/>
+        <ellipse class="lamp-halo" cx="0" cy="18" rx="22" ry="9" fill="#ffe169" opacity="0.45"/>
+        <ellipse class="lamp-lens" cx="0" cy="18" rx="9" ry="4" fill="#ffe169"/>
+      </g></g>
+      </svg>
+      <svg class="stage-curtains curtain-left" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0 H100 V18 C78 30 66 52 62 100 L0 100 Z" fill="#ef6247"/><path d="M100 18 C78 30 66 52 62 100" fill="none" stroke="#1e3a42" stroke-width="3.5"/><path d="M0 0 H74 V12 C58 24 48 44 45 100 L0 100 Z" fill="#d94e34"/></svg>
+      <svg class="stage-curtains curtain-right" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M100 0 H0 V18 C22 30 34 52 38 100 L100 100 Z" fill="#ef6247"/><path d="M0 18 C22 30 34 52 38 100" fill="none" stroke="#1e3a42" stroke-width="3.5"/><path d="M100 0 H26 V12 C42 24 52 44 55 100 L100 100 Z" fill="#d94e34"/></svg>
+      <div id="ch-score-hud" class="stage-score-hud" hidden>
+        <div id="ch-score-pill" class="score-pill"><span class="score-icon">★</span><span id="ch-score-val" class="score-val">0</span><span id="ch-mult-badge" class="mult-badge">×1.0</span></div>
+        <div id="ch-best-pill" class="best-pill"><span id="ch-best-label">👑 最高</span> <span id="ch-best-val">0</span></div>
+      </div>
+      <div class="stage-hud">
+        <div id="beat-dots" class="beat-dots" aria-hidden="true"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span></div>
+        <div id="combo" class="combo" hidden></div>
+      </div>
+      <div id="ch-progress-track" class="ch-progress-track" hidden><div id="ch-progress-fill" class="ch-progress-fill"></div><span id="ch-progress-label" class="ch-progress-label"></span></div>
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2><p id="dialog-text"></p>
+    <div id="dialog-extra" class="dialog-extra" hidden></div>
+    <div class="dialog-actions"><button id="dialog-cancel" type="button">关闭</button><button id="dialog-confirm" class="next" type="button" hidden>确定</button></div>
+  </dialog>
+  <dialog id="challenge-dialog" class="challenge-dialog" aria-labelledby="ch-title">
+    <h2 id="ch-title">🔥 挑战设置</h2>
+    <div id="ch-settings-panel"></div>
+    <div class="dialog-actions" id="ch-actions" hidden><button id="ch-cancel" type="button">取消</button><button id="ch-start" class="next" type="button">🔥 开始挑战！</button></div>
+  </dialog>
+</body>
+</html>
