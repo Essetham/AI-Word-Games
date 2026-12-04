@@ -1,0 +1,200 @@
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:"Segoe UI Rounded","Segoe UI","Microsoft YaHei",sans-serif;user-select:none}
+#wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,#3d5668,#131d26 75%)}
+#stage{position:relative;flex-shrink:0;width:1280px;height:720px;transform-origin:center center;overflow:hidden;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.6);background:#bfe6f5}
+
+/* 场景：单一固定画面，答案与干扰项同屏 */
+#viewport{position:absolute;left:40px;top:96px;width:1200px;height:506px;overflow:hidden;border-radius:14px}
+.scene{position:absolute;inset:0;overflow:hidden}
+/* 场景：一片有纵深的草地，角色按深度落在其中（远小近大、近遮远） */
+.sky{position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(#79c6ec 0%,#a6def4 50%,#ddf2e2 100%)}
+.sun{position:absolute;left:928px;top:30px;width:84px;height:84px;border-radius:50%;background:#fff6bd;box-shadow:0 0 0 16px rgba(255,243,176,.24),0 0 76px rgba(255,236,140,.72)}
+.cloud{position:absolute;background:#fff;border-radius:50px;opacity:.92;pointer-events:none}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:122px;height:30px;left:148px;top:72px;animation:drift 48s ease-in-out infinite alternate}
+.cloud.c1::before{width:52px;height:52px;left:20px;top:-26px}.cloud.c1::after{width:40px;height:40px;left:60px;top:-20px}
+.cloud.c2{width:96px;height:24px;left:592px;top:120px;opacity:.74;animation:drift 62s ease-in-out infinite alternate-reverse}
+.cloud.c2::before{width:42px;height:42px;left:16px;top:-22px}.cloud.c2::after{width:32px;height:32px;left:48px;top:-16px}
+.cloud.c3{width:78px;height:20px;left:880px;top:184px;opacity:.6;animation:drift 54s ease-in-out infinite alternate}
+.cloud.c3::before{width:34px;height:34px;left:14px;top:-18px}.cloud.c3::after{width:26px;height:26px;left:40px;top:-13px}
+@keyframes drift{from{transform:translateX(-44px)}to{transform:translateX(44px)}}
+/* 远山只是地平线附近的浅色冷调剪影，铺在草地后面 */
+.hill{position:absolute;top:186px;border-radius:50% 50% 0 0;pointer-events:none}
+.hill.h1{left:-160px;width:860px;height:240px;background:#cfe7d8}
+.hill.h2{left:360px;width:900px;height:280px;background:#c2dfd2}
+.hill.h3{left:960px;width:800px;height:220px;background:#d9ecdf}
+.groundSvg{position:absolute;left:0;top:288px;width:1200px;height:218px;z-index:3;pointer-events:none}
+/* 地平线雾带：把草地顶边和远山分开，避免远处糊成一条硬边 */
+.fogBand{position:absolute;left:0;top:292px;width:1200px;height:26px;z-index:4;pointer-events:none;
+  background:linear-gradient(rgba(233,246,223,.55),rgba(233,246,223,0))}
+/* 草叶：尖头向上的细长叶片（clip-path 三角），一丛丛铺满草地，摆动周期与延迟都随机 */
+.blade{position:absolute;pointer-events:none;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%;animation-name:swayBlade;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+.blade.still{animation:none}
+/* 小花点：一个 div 四个圆点，密铺中景用 */
+.flowerDots{position:absolute;pointer-events:none;transform-origin:50% 100%;animation-name:swayFlower;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+/* 第 1 站考的是"听到 bear → 在画面里认出 bear 这个词"，所以五个词标签常显 */
+#scene.nounStage .item .bubble{opacity:1}
+@keyframes swayBlade{from{transform:rotate(calc(var(--lean,0deg) - 6deg))}to{transform:rotate(calc(var(--lean,0deg) + 6deg))}}
+.flower{position:absolute;pointer-events:none;transform-origin:50% 100%;animation-name:swayFlower;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+@keyframes swayFlower{from{transform:rotate(calc(var(--lean,0deg) - 3.5deg))}to{transform:rotate(calc(var(--lean,0deg) + 3.5deg))}}
+.fgLeaf{position:absolute;pointer-events:none;overflow:visible}
+.tree{position:absolute;pointer-events:none}
+.tree .swayTree{transform-box:view-box;transform-origin:120px 312px;animation:treeSway 8.5s ease-in-out infinite alternate}
+@keyframes treeSway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
+
+/* 物品 */
+.item{position:absolute;z-index:4;cursor:pointer;transition:filter .2s;transform-origin:center bottom;outline:none}
+.item::before{content:"";position:absolute;left:0;right:0;top:-46px;bottom:0;z-index:0}
+.item:hover{filter:drop-shadow(0 0 8px rgba(255,255,255,.95))}
+.item.focused{filter:drop-shadow(0 0 10px #ffd45e)}
+.item .bubble{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:#fff;border:3px solid #fff;border-radius:14px;padding:4px 12px;font-weight:800;font-size:17px;color:#334;box-shadow:0 4px 12px #0002;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
+.item:hover .bubble,.item.focused .bubble{opacity:1}
+.item.runaway .critter{animation:runaway 1.1s ease-in forwards}
+@keyframes runaway{0%{transform:translateX(0)}70%{transform:translateX(240px) rotate(-8deg)}100%{transform:translateX(340px) rotate(-12deg);opacity:0}}
+.item.walkoff .critter{animation:walkoff 1.5s ease-in-out forwards}
+@keyframes walkoff{0%{transform:translateX(0)}20%{transform:rotate(-6deg)}100%{transform:translateX(230px) rotate(-4deg);opacity:0}}
+.item.stretch .critter{animation:stretch .45s ease-in-out}
+@keyframes stretch{0%{transform:scale(1)}40%{transform:scale(1.12,.86) translateY(6px)}100%{transform:scale(1)}}
+.item.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-14px)}100%{transform:scale(1.05)}}
+.item.shake .critter{animation:shake .5s}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.item.hint{animation:hint 1s ease-in-out infinite}
+@keyframes hint{0%,100%{filter:drop-shadow(0 0 4px #ffe66d)}50%{filter:drop-shadow(0 0 18px #ffd000) drop-shadow(0 0 8px #fff)}}
+.combo{position:relative;width:220px;height:205px}
+.prop{position:absolute;left:5px;top:20px;width:200px;height:170px;pointer-events:none}
+.prop svg{display:block;overflow:visible}
+.prop.back{z-index:2}.prop.front{z-index:4}
+.critter{position:absolute;left:0;top:0;width:210px;height:190px;z-index:3;transform-origin:50% 90%;pointer-events:none}
+.critter svg{display:block;overflow:visible}
+.part{transform-box:fill-box}
+.zzz text{animation:zfloat 2.2s ease-out infinite}
+.zzz text:nth-child(2){animation-delay:.55s}.zzz text:nth-child(3){animation-delay:1.1s}
+@keyframes zfloat{0%{opacity:0;transform:translateY(6px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-22px) scale(1.15)}}
+.blinkable{animation:eyeblink 4.6s infinite}
+@keyframes eyeblink{0%,93%,100%{opacity:1}95%,97%{opacity:.12}}
+
+/* 取景框 */
+/* 取景框是相机叠加层：暗角 + 四角括号 + REC 本来就该压在最上面（pointer-events:none，不影响点击） */
+#viewfinder{position:absolute;left:40px;top:96px;width:1200px;height:506px;pointer-events:none;z-index:15}
+#vignette{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(0,0,0,.22);border-radius:14px}
+.corner{position:absolute;width:64px;height:64px;border:7px solid #fff;border-radius:6px;filter:drop-shadow(0 2px 4px #0005)}
+.corner.tl{left:8px;top:8px;border-right:none;border-bottom:none;border-radius:12px 0 0 0}
+.corner.tr{right:8px;top:8px;border-left:none;border-bottom:none;border-radius:0 12px 0 0}
+.corner.bl{left:8px;bottom:8px;border-right:none;border-top:none;border-radius:0 0 0 12px}
+.corner.br{right:8px;bottom:8px;border-left:none;border-top:none;border-radius:0 0 12px 0}
+#crosshair{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);opacity:.5}
+#crosshair::before,#crosshair::after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #0006}
+#crosshair::before{left:26px;top:0;width:2px;height:54px}#crosshair::after{left:0;top:26px;width:54px;height:2px}
+.vf-label{position:absolute;color:#fff;font-weight:800;font-size:15px;letter-spacing:2px;text-shadow:0 2px 5px #0009;z-index:1}
+.vf-label.rec{left:30px;bottom:26px}.vf-label.rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff5252;margin-right:8px;animation:blink 1.3s infinite}
+@keyframes blink{50%{opacity:.2}}
+.vf-label.zoom{right:30px;bottom:26px}
+.aud{position:absolute;width:84px;height:84px;transform-origin:center bottom;transition:transform .2s}
+.aud.a1{left:10px;top:14px}.aud.a2{right:10px;top:14px}
+/* 底部两个观众只留在天上那两个位置看戏：落地后会和草地里的角色混在一起（左下那只青蛙
+   尤其容易被当成要拍的目标），所以底部两角不再安排观众。 */
+#aud3,#aud4{display:none}
+.aud.cheer{animation:audcheer .5s ease-in-out infinite alternate}
+@keyframes audcheer{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-18px) rotate(5deg)}}
+.aud.sigh{animation:audsigh .6s ease-in-out}
+@keyframes audsigh{0%{transform:translateY(0)}40%{transform:translateY(8px) scale(.94)}100%{transform:translateY(0)}}
+/* 白闪必须压住角色：近景角色的层级已经到 12~14，闪光若留在 9 会"闪不过"它们 */
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:33}
+#flash.go{animation:flash .42s ease-out}@keyframes flash{0%{opacity:1}100%{opacity:0}}
+.spark{position:absolute;width:22px;height:22px;z-index:8;pointer-events:none;animation:sparkfall 1.2s ease-in forwards}
+@keyframes sparkfall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(160px) rotate(220deg);opacity:0}}
+
+/* HUD */
+#hud{position:absolute;left:0;top:0;width:1280px;height:88px;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 92px 0 26px;background:linear-gradient(#fffdf7f2,#fff6e0e8);border-bottom:3px solid #f3d9a8}
+#levelInfo{font-size:22px;font-weight:900;color:#5a4632;line-height:1.15}
+#levelInfo small{display:block;font-size:13px;color:#a08a70;font-weight:700}
+#levelProgress{display:flex;align-items:center;gap:9px;background:#fff;border:3px solid #e7d6b6;border-radius:34px;padding:9px 18px}
+#levelProgress .lab{font-size:14px;font-weight:800;color:#9a8266}
+.pdot{width:18px;height:18px;border-radius:50%;background:#f1e6d2;border:3px solid #ddd0b5;transition:all .3s}
+.pdot.done{background:#ffb03a;border-color:#ef8b1d;box-shadow:0 0 0 3px #ffe0a8}
+.item .bubble{left:0;top:0;transform:translate(-50%,-100%)}
+.item .bubble::after{content:"";position:absolute;left:var(--tip,50%);bottom:-8px;width:16px;height:9px;margin-left:-8px;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 2px 1px rgba(0,0,0,.07))}
+#refCard .tag{white-space:nowrap}
+.rules{display:flex;gap:30px;justify-content:center;background:none;padding:2px 0 4px;margin:2px 0 18px;font-size:17px;line-height:1.6}
+.rules>div{white-space:nowrap}
+.lvChip{min-width:170px;padding:10px 10px 12px}
+.lvChip .d{font-size:14px;line-height:1.5;margin-top:4px}
+#starRow{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:2px}
+#starRow .bigStar{font-size:54px;line-height:1;filter:grayscale(1);opacity:.3;transition:all .3s}
+#starRow .bigStar.on{filter:drop-shadow(0 6px 14px #ffc83d);opacity:1;animation:starpop .7s ease-out}
+#starRow .starCap{font-size:15px;font-weight:800;color:#9a8266;margin-top:4px}
+@keyframes starpop{0%{transform:scale(.4) rotate(-18deg)}60%{transform:scale(1.2) rotate(7deg)}100%{transform:scale(1) rotate(0)}}
+#resBtns{display:flex;gap:16px;margin-top:12px}
+#resBtns .bigBtn{padding:13px 34px;font-size:20px;letter-spacing:1px}
+
+/* 参考卡 */
+#bottomBar{position:absolute;left:0;bottom:0;width:1280px;height:124px;z-index:10;background:linear-gradient(#fff6e4,#ffedcf);border-top:3px solid #f3d9a8;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 22px}
+#refCard{position:relative;display:flex;align-items:center;gap:10px;background:#fff;border:4px solid #ffb85c;border-radius:20px;padding:10px 16px 10px 14px;box-shadow:0 6px 0 #f0a344,0 10px 24px #0002}
+#refCard .tag{position:absolute;left:14px;top:-15px;background:#ff8f3c;color:#fff;font-size:13px;font-weight:900;letter-spacing:1px;padding:3px 14px;border-radius:12px;box-shadow:0 3px 0 #d86f22}
+.wordCol{display:flex;flex-direction:column;align-items:center;min-width:88px}
+.wordCol .w{font-size:28px;font-weight:900;color:#3c5b73;line-height:1.1;white-space:nowrap}
+.wordCol .z{font-size:12px;font-weight:700;color:#9a856e;margin-top:2px;white-space:nowrap}
+.wordCol.place{min-width:176px}.wordCol.place .w{font-size:19px;color:#2a8a7a;letter-spacing:-.3px}
+.wordCol.act .w{color:#b4642b}
+.wordSep{width:2px;height:52px;background:#f0d9b5}
+#poseIcon{width:80px;height:80px;background:#fff6e0;border-radius:16px;overflow:hidden;flex-shrink:0}
+#instruction{font-size:17px;font-weight:800;color:#7a6247;max-width:310px;line-height:1.45}
+#instruction b{color:#ef7d2e}
+#hintBtn{cursor:pointer;background:#fff;border:3px solid #e7cfa4;border-radius:30px;padding:11px 16px;font-size:15px;font-weight:800;color:#a07a45;box-shadow:0 3px 0 #e7cfa4;white-space:nowrap}
+#hintBtn:hover{transform:translateY(-2px)}
+
+#toast{position:absolute;left:50%;top:126px;transform:translateX(-50%) translateY(-16px);z-index:44;background:#fff;border:4px solid #ffcf6b;border-radius:30px;padding:12px 30px;font-size:22px;font-weight:900;color:#d2691e;box-shadow:0 8px 24px #0003;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.bad{border-color:#f4a0a0;color:#d44b4b}#toast.good{border-color:#8fd68f;color:#3d9b45}
+
+/* 覆盖页 */
+.overlay{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 35%,#fff8e8f2,#ffe0b0f5);backdrop-filter:blur(4px)}
+.overlay.hidden{display:none}
+/* 深度层级写成内联 z-index，这里必须带 !important 才能真的把高亮/提示顶到最前 */
+#scene .item:hover,#scene .item.focused,#scene .item.hint{z-index:31!important}
+#menu.overlay,#result.overlay{background:radial-gradient(circle at 50% 35%,#fff9ec,#ffe6bd)}
+#soundBtn{position:absolute;right:22px;top:15px;width:48px;height:48px;border-radius:50%;border:3px solid #e7d6b6;background:#fff;font-size:21px;line-height:1;cursor:pointer;z-index:45;box-shadow:0 3px 0 rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;padding:0;transition:transform .12s}
+#soundBtn:hover{transform:scale(1.08)}
+#soundBtn:active{transform:translateY(2px) scale(.98)}
+#soundBtn.off{opacity:.55;filter:grayscale(1)}
+.title{font-size:60px;font-weight:900;color:#ef7a2e;text-shadow:0 5px 0 #fff,0 8px 0 #e9b878;letter-spacing:1px}
+.subtitle{font-size:20px;font-weight:800;color:#7a6247;margin-top:6px}
+.menuCard{background:#fff;border:5px solid #ffcf6b;border-radius:28px;padding:22px 38px;margin-top:18px;box-shadow:0 10px 0 #f0b95b,0 20px 44px #0002;text-align:center;max-width:900px}
+.menuCard h3{font-size:20px;color:#5d4a34;margin-bottom:12px}
+.levelPreview{display:flex;gap:12px;justify-content:center;margin-bottom:14px}
+.lvChip{background:#fff6e4;border:3px solid #f0d9ac;border-radius:16px;padding:10px 14px;text-align:center;min-width:190px}
+.lvChip .n{font-size:16px;font-weight:900;color:#e8761f}.lvChip .d{font-size:12px;color:#8d7456;margin-top:3px;line-height:1.45}
+.rules{font-size:15px;line-height:1.8;color:#7c684e;text-align:left;background:#fff9ec;border-radius:16px;padding:12px 20px;margin-bottom:16px}
+.rules b{color:#e8761f}
+.bigBtn{cursor:pointer;background:linear-gradient(#ffb03a,#f5891f);color:#fff;border:none;border-radius:40px;padding:15px 58px;font-size:24px;font-weight:900;letter-spacing:2px;box-shadow:0 7px 0 #d36d13,0 12px 26px #0003;transition:transform .15s}
+.bigBtn:hover{transform:translateY(-3px)}.bigBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #d36d13}
+#resultList{display:flex;flex-direction:column;gap:10px;margin:18px 0;width:420px}
+.resRow{display:flex;align-items:center;gap:14px;background:#fff;border:3px solid #e9d5ac;border-radius:18px;padding:10px 20px;font-size:18px;font-weight:800;color:#6b553d}
+.resRow.win{border-color:#ffb03a;background:#fff4d8;box-shadow:0 4px 0 #f0b95b}
+.resRow .rk{font-size:23px;width:34px}
+.resRow small{font-size:13px;line-height:1.4;display:block;font-weight:700;color:#9a8266}.resRow .sc{margin-left:auto;font-size:25px;color:#ef7d2e;font-weight:900}
+#champion{font-size:28px;font-weight:900;color:#e8761f;margin-top:6px;text-align:center;line-height:1.45;white-space:pre-line}
+.credit{position:absolute;bottom:14px;font-size:13px;color:#b6a184;font-weight:700}
+#levelBanner{position:absolute;left:50%;top:250px;transform:translate(-50%,-50%) scale(.7);z-index:33;background:linear-gradient(#fff8e2,#ffecb8);border:6px solid #ffb03a;border-radius:30px;padding:22px 56px;text-align:center;box-shadow:0 14px 40px #0004;opacity:0;pointer-events:none;transition:all .45s cubic-bezier(.2,1.4,.4,1)}
+#levelBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#levelBanner .lb1{font-size:17px;font-weight:800;color:#c8893a;letter-spacing:3px}
+#levelBanner .lb2{font-size:36px;font-weight:900;color:#e8701c;margin:4px 0}
+#levelBanner .lb3{font-size:16px;color:#8d7456;font-weight:700}
+
+/* 拍照成功后的镜头切换 */
+/* 幕间 banner 与切镜遮罩都是"盖住整个场景"的层，必须排在 .item 高亮(31)之上；
+   鼠标停在上一个角色上时它带着 31!important 抬高，会把 banner/遮罩戳穿。
+   33 这个值夹在 item(31) 和卡片层 .overlay(40) 中间。 */
+#cutCover{position:absolute;inset:0;z-index:33;pointer-events:none;overflow:hidden}
+#cutCover .cb{position:absolute;left:0;width:100%;height:50%;background:#2d241c}
+#cutCover .cb.top{top:0;transform:translateY(-101%)}
+#cutCover .cb.bot{bottom:0;transform:translateY(101%)}
+#cutCover .cutTxt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd166;font-size:42px;font-weight:900;letter-spacing:6px;opacity:0;text-shadow:0 4px 0 #0006}
+#cutCover.go .cb.top{animation:cutTop .72s ease-in-out}
+#cutCover.go .cb.bot{animation:cutBot .72s ease-in-out}
+#cutCover.go .cutTxt{animation:cutTxt .72s ease-in-out}
+@keyframes cutTop{0%{transform:translateY(-101%)}32%,58%{transform:translateY(0)}100%{transform:translateY(-101%)}}
+@keyframes cutBot{0%{transform:translateY(101%)}32%,58%{transform:translateY(0)}100%{transform:translateY(101%)}}
+@keyframes cutTxt{0%,18%,75%,100%{opacity:0}30%,60%{opacity:1}}
