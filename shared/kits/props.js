@@ -351,7 +351,7 @@
     let back = '', front = '';
     do {
         back += bed();
-        if (p.sun) back += id === 'sleep' ? P('M832 390 a46 46 0 1 0 0 92 a34 34 0 1 1 0 -92Z', '#fff3b0', INK, 4) : R(760, 360, 140, 150, '#dff3ff', INK, 5, 4) + C(830, 430, 34, '#ffd55f', INK, 3);
+        if (p.sun) back += (id === 'sleep' || id === 'sleep-loop') ? P('M832 390 a46 46 0 1 0 0 92 a34 34 0 1 1 0 -92Z', '#fff3b0', INK, 4) : R(760, 360, 140, 150, '#dff3ff', INK, 5, 4) + C(830, 430, 34, '#ffd55f', INK, 3);
         if (p.clock) back += R(728, 500, 46, 46, '#fff8e8', INK, 4, 6) + C(751, 523, 15, '#fff', INK, 3) + P('M751 523 V512 M751 523 l8 4', 'none', INK, 3);
         if (p.clock === 'ring') back += P('M700 470 q-16 -12 -4 -28 M790 470 q16 -12 4 -28', 'none', '#ef6f56', 5);
         if (p.blanket === 'over') front += dreamQuilt(th || 'hero', 300, 340);
@@ -1022,6 +1022,9 @@
   registerPropRenderer('kick', propRenderer30);
   registerPropRenderer('start', propRenderer31);
   for (const emptyId of ['run', 'thank', 'hug']) registerPropRenderer(emptyId, () => emptyProps());
+  for (const baseId of ['look', 'watch', 'listen', 'sing', 'play', 'draw', 'eat', 'drink', 'sleep', 'wash', 'walk', 'run', 'jump', 'fly', 'clean', 'cut', 'dig', 'ride', 'roll', 'swim']) {
+    registerPropRenderer(`${baseId}-loop`, getPropRenderer(baseId));
+  }
 
   const api = {
     resolveAnchor, STAGING_CUES, stageProps,

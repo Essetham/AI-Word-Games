@@ -86,7 +86,7 @@ test('saved sessions are replayed strictly and in-flight success resumes solved'
 });
 
 test('challenge defaults and timed presets', () => {
-  assert.deepEqual(game.CHALLENGE_DEFAULTS, { type: 'timed', timeSec: 60, count: 8 });
+  assert.deepEqual(game.CHALLENGE_DEFAULTS, { type: 'timed', timeSec: 30, count: 8 });
   assert.deepEqual(game.TIMED_PRESETS, [30, 60, 'endless']);
 });
 
@@ -104,9 +104,9 @@ test('parseChallengeTime accepts only 30, 60 or endless', () => {
   assert.equal(game.parseChallengeTime('30'), 30);
   assert.equal(game.parseChallengeTime(60), 60);
   assert.equal(game.parseChallengeTime('60'), 60);
-  assert.equal(game.parseChallengeTime(null), 60);
-  assert.equal(game.parseChallengeTime(45), 60);
-  assert.equal(game.parseChallengeTime('abc'), 60);
+  assert.equal(game.parseChallengeTime(null), 30);
+  assert.equal(game.parseChallengeTime(45), 30);
+  assert.equal(game.parseChallengeTime('abc'), 30);
 });
 
 test('formatClockSec formats non-negative ms as M:SS', () => {
@@ -134,55 +134,62 @@ test('challengeRecordKey keys per challenge preset', () => {
   assert.equal(game.challengeRecordKey('count', 'endless'), 'count:endless');
 });
 
-test('applyChallengeCorrect normal mode ramps multiplier every 2 correct after streak 3', () => {
+test('applyChallengeCorrect adds +0.2x every 3 correct answers', () => {
   let st = { streak: 0, multTenths: 10, multProgress: 0 };
   const points = [];
   for (let i = 0; i < 7; i++) {
-    st = { ...st, ...game.applyChallengeCorrect(st, false) };
+    st = { ...st, ...game.applyChallengeCorrect(st) };
     points.push(st.points);
   }
-  assert.deepEqual(points, [100, 100, 100, 100, 110, 110, 120]);
+  assert.deepEqual(points, [100, 100, 120, 120, 120, 140, 140]);
   assert.equal(st.streak, 7);
-  assert.equal(st.multTenths, 12);
-  assert.equal(st.multProgress, 0);
+  assert.equal(st.multTenths, 14);
+  assert.equal(st.multProgress, 1);
 });
 
-test('applyChallengeCorrect normal mode caps multiplier at 2.0x', () => {
+test('applyChallengeCorrect caps multiplier at 3.0x', () => {
   let st = { streak: 0, multTenths: 10, multProgress: 0 };
-  for (let i = 0; i < 60; i++) st = { ...st, ...game.applyChallengeCorrect(st, false) };
-  assert.equal(st.multTenths, 20);
-  assert.equal(st.points, 200);
+  for (let i = 0; i < 60; i++) st = { ...st, ...game.applyChallengeCorrect(st) };
+  assert.equal(st.multTenths, 30);
+  assert.equal(st.points, 300);
 });
 
-test('applyChallengeCorrect final third adds +0.1x per correct answer', () => {
+test('applyChallengeCorrect applies speed bonus on top of the multiplier', () => {
   let st = { streak: 0, multTenths: 10, multProgress: 0 };
-  const points = [];
-  for (let i = 0; i < 4; i++) {
-    st = { ...st, ...game.applyChallengeCorrect(st, true) };
-    points.push(st.points);
-  }
-  assert.deepEqual(points, [110, 120, 130, 140]);
-  assert.equal(st.multProgress, 0);
+  st = { ...st, ...game.applyChallengeCorrect(st, 0.5) };
+  assert.equal(st.points, 150);
+  st = { ...st, ...game.applyChallengeCorrect(st, 0.25) };
+  assert.equal(st.points, 125);
+  st = { ...st, ...game.applyChallengeCorrect(st, 0.5) };
+  assert.equal(st.points, 180);
 });
 
-test('applyChallengeCorrect final third caps at 2.0x', () => {
-  let st = { streak: 0, multTenths: 10, multProgress: 0 };
-  for (let i = 0; i < 15; i++) st = { ...st, ...game.applyChallengeCorrect(st, true) };
-  assert.equal(st.multTenths, 20);
-  assert.equal(st.points, 200);
+test('speedBonusFor maps answer time to 50%, 25% or none', () => {
+  assert.equal(game.speedBonusFor(900), 0.5);
+  assert.equal(game.speedBonusFor(1500), 0.5);
+  assert.equal(game.speedBonusFor(1501), 0.25);
+  assert.equal(game.speedBonusFor(2500), 0.25);
+  assert.equal(game.speedBonusFor(2501), 0);
+  assert.equal(game.speedBonusFor(Infinity), 0);
+  assert.equal(game.speedBonusFor(NaN), 0);
+  assert.equal(game.SPEED_BONUS_FAST_MS, 1500);
+  assert.equal(game.SPEED_BONUS_GOOD_MS, 2500);
 });
 
-test('applyChallengeWrong resets momentum to base values', () => {
+test('applyChallengeWrong drops 0.4x without resetting to base', () => {
   assert.deepEqual(game.applyChallengeWrong(), { streak: 0, multTenths: 10, multProgress: 0, bpm: 96 });
+  assert.deepEqual(game.applyChallengeWrong({ multTenths: 20 }), { streak: 0, multTenths: 16, multProgress: 0, bpm: 96 });
+  assert.deepEqual(game.applyChallengeWrong({ multTenths: 12 }), { streak: 0, multTenths: 10, multProgress: 0, bpm: 96 });
   assert.equal(game.CHALLENGE_BASE_BPM, 96);
+  assert.equal(game.CHALLENGE_MAX_BPM, 132);
   assert.equal(game.CHALLENGE_BASE_POINTS, 100);
-  assert.equal(game.CHALLENGE_MAX_MULT_TENTHS, 20);
+  assert.equal(game.CHALLENGE_MAX_MULT_TENTHS, 30);
 });
 
 test('formatMult renders tenths as a one-decimal multiplier', () => {
   assert.equal(game.formatMult(10), '×1.0');
   assert.equal(game.formatMult(13), '×1.3');
-  assert.equal(game.formatMult(20), '×2.0');
+  assert.equal(game.formatMult(30), '×3.0');
 });
 
 test('OPTION_REVEAL_STEP_BEATS is half a beat', () => {
@@ -210,9 +217,38 @@ const animals = require('../../Game/animals.js');
 const animation = require('../../Game/animation.js');
 
 test('fever constants', () => {
-  assert.equal(game.FEVER_STREAK_THRESHOLD, 5);
+  assert.equal(game.FEVER_FIRST_THRESHOLD, 6);
+  assert.equal(game.FEVER_SECOND_THRESHOLD, 16);
+  assert.equal(game.FEVER_MAX_PER_RUN, 2);
+  assert.equal(game.FEVER_WAVE_SECONDS, 5);
+  assert.equal(game.FEVER_TOTAL_SECONDS, 10);
+  assert.equal(game.FEVER_POINT_MULT, 2);
+  assert.equal(game.FEVER_WAVE_BONUS, 100);
+  assert.equal(game.FEVER_PERFECT_BONUS, 200);
   assert.equal(game.FEVER_SLOT_COUNT, 3);
   assert.equal(game.FEVER_WAVES_DEFAULT, 2);
+});
+
+test('fever charge combines correct answers and elapsed time', () => {
+  assert.equal(game.feverChargeTotal(0, 0), 0);
+  assert.equal(game.feverChargeTotal(3, 25000), 5);
+  assert.equal(game.feverChargeTotal(6, 0), 6);
+  assert.equal(game.feverChargeTotal(10, 60000), 16);
+  assert.equal(game.feverChargeTotal(-2, -100), 0);
+});
+
+test('nextFeverThreshold is 6 then 16 and stays capped', () => {
+  assert.equal(game.nextFeverThreshold(0), 6);
+  assert.equal(game.nextFeverThreshold(1), 16);
+  assert.equal(game.nextFeverThreshold(2), 16);
+});
+
+test('calcFeverSpanBeats keeps each wave at 5 seconds across BPM', () => {
+  assert.equal(game.calcFeverSpanBeats(96), 8);
+  assert.equal(game.calcFeverSpanBeats(132), 11);
+  assert.equal(game.calcFeverSpanBeats(120), 10);
+  assert.equal(game.calcFeverSpanBeats(60), 6);
+  assert.equal(game.calcFeverSpanBeats(0), 8);
 });
 
 test('createFeverWave copies verbs and starts all pending', () => {

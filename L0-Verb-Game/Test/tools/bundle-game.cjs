@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const GAME = path.join(__dirname, '..', '..', 'Game');
 const SHARED = path.join(__dirname, '..', '..', '..', 'shared');
-const OUT = path.join(__dirname, '..', '..', '节奏动作地狱.html');
+const OUT = path.join(__dirname, '..', '..', '..', '节奏动作地狱.html');
 const SHARED_FILES = ['motion/tween.js', 'motion/rig.js', 'actions/worldModels.js', 'actions/keyframes.js', 'motion/sample.js', 'kits/fx.js', 'kits/props.js', 'actions/meta.js', 'kits/composer.js', 'kits/reactions.js', 'adapters/profiles.js', 'adapters/renderers.js'];
 const GAME_FILES = ['catalog.js', 'tween.js', 'rig.js', 'keyposes.js', 'scenes.js', 'animation.js', 'audio.js', 'animals.js', 'game.js'];
 

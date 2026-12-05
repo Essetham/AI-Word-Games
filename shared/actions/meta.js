@@ -58,6 +58,7 @@
     return {
       id,
       rev: 1,
+      ...(v.loop ? { loop: true, loopOf: v.loopOf } : {}),
       requires: {
         views: sorted(views),
         contacts: sorted(contacts),

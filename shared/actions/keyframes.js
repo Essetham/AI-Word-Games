@@ -61,6 +61,7 @@
   const SMILE = { mood: 1, eyes: 'open', mouth: 'auto' };
   const WORRY = { mood: 0, eyes: 'squint', mouth: 'auto' };
   const verb = (cloud, prepare, success, keys) => ({ cloud, prepare, success, keys });
+  const loopVerb = (baseId, cloud, prepare, success, keys) => ({ cloud, prepare, success, keys, loop: true, loopOf: baseId });
   const FRIEND_WAVE = pose({ ground: true, x: 250, yaw: 60, A: { left: [-14, -22], right: [150, 170] } });
   const FRIEND_WAVE_RIGHT = pose({ ground: true, x: 710, yaw: -60, A: { left: [-150, -170], right: [14, 22] } });
   const FRIEND_BECKON = pose({ ground: true, x: 250, yaw: 60, A: { left: [-14, -22], right: [55, 165, 'palm'] } });
@@ -299,7 +300,179 @@
       K('car-far', '小车远远冲出去，主角举拳欢呼目送', 0.90, build({ ground: true, x: 490, yaw: 45, lean: 8, head: { yaw: 20 }, face: { mood: 1, eyes: 'open', mouth: 'open' }, A: { right: [0, 0, 'fist'] } }, { rightHand: ['head', 100, -86] }), { props: { panel: true, button: 'up', car: 'driving', carX: 1110 }, fx: [{ type: 'smoke', x: 960, y: 615 }, { type: 'smoke', x: 910, y: 600, s: 0.7 }, { type: 'speed', x: 980, y: 648 }, { type: 'speed', x: 940, y: 625, s: 0.8 }] })
     ])
   };
-  const api = { KEYFRAMES, pose, build, absArm, absLeg, broom, swingGeometry, shovel, doorPanel, DOOR, SWING, BIKE, pedal, ACTION_PACK_VERSION };
+
+  const copyLoopKey = (key, id, t, ease = 'linear', props = null) => ({
+    ...key,
+    id,
+    t,
+    ease,
+    pose: {
+      ...key.pose,
+      head: { ...key.pose.head },
+      face: { ...key.pose.face, mood: 1 },
+      layer: { ...key.pose.layer },
+      targets: { ...key.pose.targets },
+      arms: { left: { ...key.pose.arms.left }, right: { ...key.pose.arms.right } },
+      legs: { left: { ...key.pose.legs.left }, right: { ...key.pose.legs.right } }
+    },
+    props: { ...(key.props || {}), ...(props || {}) },
+    fx: (key.fx || []).map(f => ({ ...f }))
+  });
+  const loopCycle = entries => entries.map(([key, id, props], i, list) => copyLoopKey(key, id, i / (list.length - 1), 'linear', props));
+  const baseKeys = id => KEYFRAMES[id].keys;
+  const rollTuck = r => pose({
+    x: 630, y: 540, yaw: 90, rotation: r,
+    A: { left: [75 + r, 110 + r], right: [70 + r, 105 + r] },
+    G: { left: [85 + r, -35 + r], right: [80 + r, -35 + r] },
+    face: { mood: 1, eyes: 'closed', mouth: 'auto' }
+  });
+  const rideCrank = deg => build(
+    { x: BIKE.seat.x, y: BIKE.seat.y - 18, yaw: 90, lean: 25, G: { left: [40, -20], right: [40, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'open' } },
+    { leftHand: { x: BIKE.grip.x, y: BIKE.grip.y }, rightHand: { x: BIKE.grip.x - 6, y: BIKE.grip.y + 2 }, leftFoot: pedal(deg, 1), rightFoot: pedal(deg, -1) }
+  );
+  const rideFx = [{ type: 'speed', x: 320, y: 560 }, { type: 'speed', x: 306, y: 604, s: 0.8 }];
+  Object.assign(KEYFRAMES, {
+    'look-loop': loopVerb('look', { x: 260, y: 90, w: 680, h: 520 }, 0, 2, timed([
+      K('visor-center', '手掌搭眉，踮脚远望', 0, build({ ground: 664, x: 400, yaw: 45, lean: 6, head: { yaw: 30 }, A: { left: [-12, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 16, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('scan-right', '落脚向右侧扫视', 0, build({ ground: true, x: 400, yaw: 45, lean: 10, head: { yaw: 42 }, A: { left: [-16, -24] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 18, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('tiptoe-far', '再次踮脚极力远望', 0, build({ ground: 664, x: 400, yaw: 45, lean: 7, head: { yaw: 32 }, A: { left: [-12, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 16, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('scan-left', '回落并转向左侧扫视', 0, build({ ground: true, x: 400, yaw: 45, lean: 2, head: { yaw: 18 }, A: { left: [-10, -18] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 18, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('visor-return', '回到中央继续远望', 0, build({ ground: 664, x: 400, yaw: 45, lean: 6, head: { yaw: 30 }, A: { left: [-12, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 16, -14] }), { props: { tree: true, bird: 'sit', sight: true } })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'watch-loop': loopVerb('watch', { x: 330, y: 250, w: 600, h: 420 }, 0, 1, loopCycle([
+      [baseKeys('watch')[2], 'settle-back'],
+      [baseKeys('watch')[3], 'lean-in-tv'],
+      [baseKeys('watch')[2], 'settle-back-return']
+    ])),
+    'listen-loop': loopVerb('listen', { x: 320, y: 230, w: 580, h: 440 }, 0, 2, timed([
+      K('cup-ear-center', '罩住耳朵听收音机', 0, build({ ground: true, x: 460, yaw: 15, head: { tilt: 14 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-14, -22], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 620, y: 442, a: -10, s: 0.8 }, { type: 'note', x: 572, y: 396, a: 14, s: 0.75 }] }),
+      K('sway-right-note', '身体随音符向右摇摆', 0, build({ ground: true, x: 460, yaw: 15, lean: 5, head: { tilt: 21 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-22, -34], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 610, y: 432, a: 12, s: 0.82 }, { type: 'note', x: 562, y: 382, a: -10, s: 0.75 }] }),
+      K('cup-ear-mid', '回正中，头轻轻点拍', 0, build({ ground: true, x: 460, yaw: 15, head: { tilt: 14 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-14, -22], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 620, y: 442, a: -10, s: 0.8 }, { type: 'note', x: 572, y: 396, a: 14, s: 0.75 }] }),
+      K('sway-left-note', '身体随音符向左摇摆', 0, build({ ground: true, x: 460, yaw: 15, lean: -5, head: { tilt: 8 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-8, -16], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 626, y: 438, a: -14, s: 0.8 }, { type: 'note', x: 578, y: 390, a: 10, s: 0.75 }] }),
+      K('cup-ear-return', '回到罩耳倾听姿势', 0, build({ ground: true, x: 460, yaw: 15, head: { tilt: 14 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-14, -22], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 620, y: 442, a: -10, s: 0.8 }, { type: 'note', x: 572, y: 396, a: 14, s: 0.75 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'sing-loop': loopVerb('sing', { x: 300, y: 90, w: 620, h: 500 }, 0, 2, timed([
+      K('belt-center', '麦克风近嘴，放声歌唱', 0, build({ ground: true, x: 420, yaw: 45, lean: -6, head: { tilt: -10, yaw: 20 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-110, -112] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 640, y: 300 }, { type: 'note', x: 690, y: 240, a: 15 }] }),
+      K('sway-right-sing', '向右摇摆继续唱', 0, build({ ground: true, x: 420, yaw: 45, lean: 7, head: { tilt: 10, yaw: 10 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-150, -160] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 650, y: 280, a: 10 }, { type: 'note', x: 710, y: 220, a: -10, s: 0.8 }] }),
+      K('belt-high', '仰头高歌，音符飞出', 0, build({ ground: true, x: 420, yaw: 45, lean: -8, head: { tilt: -14, yaw: 20 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-100, -100] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 640, y: 300 }, { type: 'note', x: 690, y: 240, a: 15 }, { type: 'note', x: 730, y: 320, a: -10 }] }),
+      K('sway-left-sing', '向左摇摆继续唱', 0, build({ ground: true, x: 420, yaw: 45, lean: -12, head: { tilt: 8, yaw: 12 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-150, -160] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 650, y: 280, a: 10 }, { type: 'note', x: 710, y: 220, a: -10, s: 0.8 }] }),
+      K('belt-return', '回到中央放声歌唱', 0, build({ ground: true, x: 420, yaw: 45, lean: -6, head: { tilt: -10, yaw: 20 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-110, -112] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 640, y: 300 }, { type: 'note', x: 690, y: 240, a: 15 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'play-loop': loopVerb('play', { x: 470, y: 180, w: 420, h: 420 }, 0, 2, loopCycle([
+      [baseKeys('play')[2], 'back-high'],
+      [baseKeys('play')[1], 'swing-center-back'],
+      [baseKeys('play')[3], 'front-high'],
+      [baseKeys('play')[1], 'swing-center-forward'],
+      [baseKeys('play')[2], 'back-high-return']
+    ])),
+    'draw-loop': loopVerb('draw', { x: 300, y: 130, w: 600, h: 460 }, 0, 1, loopCycle([
+      [baseKeys('draw')[1], 'stroke-left', { canvas: 2 }],
+      [baseKeys('draw')[2], 'stroke-right', { canvas: 2 }],
+      [baseKeys('draw')[1], 'stroke-left-return', { canvas: 2 }]
+    ])),
+    'eat-loop': loopVerb('eat', { x: 280, y: 180, w: 540, h: 420 }, 0, 2, timed([
+      K('burger-low', '双手拿着汉堡稍放低', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'open', mouth: 'chew' } }, { rightHand: { x: 462, y: 392 }, leftHand: { x: 440, y: 398 } }), { props: { burger: 'bite' } }),
+      K('burger-to-mouth', '把汉堡举向嘴边', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'open', mouth: 'open' } }, { rightHand: { x: 468, y: 384 }, leftHand: { x: 446, y: 390 } }), { props: { burger: 'bite' } }),
+      K('burger-bite', '咬下一口，碎屑掉落', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'open' } }, { rightHand: { x: 466, y: 350 }, leftHand: { x: 444, y: 356 } }), { props: { burger: 'bite' }, fx: [{ type: 'crumb', x: 520, y: 360 }, { type: 'crumb', x: 530, y: 344 }, { type: 'crumb', x: 512, y: 384 }] }),
+      K('burger-chew', '鼓腮咀嚼', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'chew' } }, { rightHand: { x: 462, y: 354 }, leftHand: { x: 440, y: 360 } }), { props: { burger: 'bite' } }),
+      K('burger-low-return', '咽下后稍稍放低汉堡', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'open', mouth: 'chew' } }, { rightHand: { x: 462, y: 392 }, leftHand: { x: 440, y: 398 } }), { props: { burger: 'bite' } })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'drink-loop': loopVerb('drink', { x: 300, y: 130, w: 520, h: 460 }, 0, 2, loopCycle([
+      [baseKeys('drink')[3], 'cup-low', { cup: { tilt: 0, level: 0.7 }, stream: false }],
+      [baseKeys('drink')[1], 'cup-lips', { cup: { tilt: -16, level: 0.7 }, stream: false }],
+      [baseKeys('drink')[2], 'sip-tilt', { cup: { tilt: -58, level: 0.7 }, stream: true }],
+      [baseKeys('drink')[1], 'cup-lips-return', { cup: { tilt: -16, level: 0.7 }, stream: false }],
+      [baseKeys('drink')[3], 'cup-low-return', { cup: { tilt: 0, level: 0.7 }, stream: false }]
+    ])),
+    'sleep-loop': loopVerb('sleep', { x: 180, y: 230, w: 620, h: 360 }, 0, 1, timed([
+      K('breathe-in', '侧卧吸气', 0, rig.pose({ x: 420, y: 538, rotation: -90, arms: { left: rig.arm(40, -70), right: rig.arm(10, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-top', '胸口和头随吸气轻抬', 0, rig.pose({ x: 420, y: 537, rotation: -90, lean: -2, torso: 1.015, arms: { left: rig.arm(42, -70), right: rig.arm(12, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-mid', '缓缓呼气', 0, rig.pose({ x: 420, y: 538, rotation: -90, arms: { left: rig.arm(40, -70), right: rig.arm(10, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-low', '呼气放松下沉', 0, rig.pose({ x: 420, y: 539, rotation: -90, lean: 1, torso: 0.995, arms: { left: rig.arm(38, -70), right: rig.arm(8, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-return', '回到睡姿起点', 0, rig.pose({ x: 420, y: 538, rotation: -90, arms: { left: rig.arm(40, -70), right: rig.arm(10, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'wash-loop': loopVerb('wash', { x: 380, y: 230, w: 540, h: 400 }, 0, 2, timed([
+      K('scrub-center', '双手在水流下搓洗', 0, build({ ground: true, x: 520, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 604, y: 498 }, leftHand: { x: 580, y: 500 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 600, y: 470 }, { type: 'bubble', x: 620, y: 455, s: 0.7 }] }),
+      K('scrub-right', '双手向右来回搓洗', 0, build({ ground: true, x: 520, yaw: 45, lean: 3, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 616, y: 492 }, leftHand: { x: 592, y: 494 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 610, y: 466 }, { type: 'bubble', x: 626, y: 450, s: 0.7 }] }),
+      K('scrub-center-again', '回到水流正中', 0, build({ ground: true, x: 520, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 604, y: 498 }, leftHand: { x: 580, y: 500 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 600, y: 470 }, { type: 'bubble', x: 620, y: 455, s: 0.7 }] }),
+      K('scrub-left', '双手向左来回搓洗', 0, build({ ground: true, x: 520, yaw: 45, lean: -3, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 592, y: 504 }, leftHand: { x: 568, y: 506 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 590, y: 474 }, { type: 'bubble', x: 610, y: 458, s: 0.7 }] }),
+      K('scrub-return', '回到水流正中继续搓洗', 0, build({ ground: true, x: 520, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 604, y: 498 }, leftHand: { x: 580, y: 500 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 600, y: 470 }, { type: 'bubble', x: 620, y: 455, s: 0.7 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'walk-loop': loopVerb('walk', { x: 170, y: 260, w: 560, h: 440 }, 0, 2, timed([
+      K('right-contact', '右脚着地，左臂前摆', 0, pose({ x: 480, y: 504, yaw: 90, lean: 3, A: { left: [30, 55], right: [-25, -5] }, G: { left: [-28, -10, 1, 0.95], right: [25, 12, 1, 0.95] }, face: SMILE })),
+      K('right-passing', '右腿支撑，左膝抬起', 0, pose({ x: 480, y: 496, yaw: 90, lean: 3, A: { left: [4, 16], right: [-4, 12] }, G: { left: [55, -50, 1, 0.95], right: [10, -15, 1, 0.95] }, face: SMILE })),
+      K('left-contact', '左脚着地，右臂前摆', 0, pose({ x: 480, y: 504, yaw: 90, lean: 3, A: { left: [-25, -5], right: [30, 55] }, G: { left: [25, 12, 1, 0.95], right: [-28, -10, 1, 0.95] }, face: SMILE })),
+      K('left-passing', '左腿支撑，右膝抬起', 0, pose({ x: 480, y: 496, yaw: 90, lean: 3, A: { left: [-4, 12], right: [4, 16] }, G: { left: [10, -15, 1, 0.95], right: [55, -50, 1, 0.95] }, face: SMILE })),
+      K('right-contact-return', '右脚再次着地', 0, pose({ x: 480, y: 504, yaw: 90, lean: 3, A: { left: [30, 55], right: [-25, -5] }, G: { left: [-28, -10, 1, 0.95], right: [25, 12, 1, 0.95] }, face: SMILE }))
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'run-loop': loopVerb('run', { x: 260, y: 200, w: 620, h: 440 }, 0, 2, timed([
+      K('right-plant', '右脚触地支撑', 0, pose({ x: 480, y: 500, yaw: 90, lean: 15, A: { left: [55, 135], right: [-55, -120] }, G: { left: [-30, -75], right: [25, 8] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 310, y: 440 }] }),
+      K('right-push', '右脚蹬离，左膝高抬', 0, pose({ x: 480, y: 492, yaw: 90, lean: 15, A: { left: [20, 90], right: [-20, -80] }, G: { left: [55, -15], right: [-25, -35] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 370, y: 440 }, { type: 'dust', x: 470, y: 676, s: 0.8 }] }),
+      K('flight-one', '双脚腾空，左膝前冲', 0, pose({ x: 480, y: 472, yaw: 90, lean: 15, A: { left: [-35, -105], right: [55, 140] }, G: { left: [65, -30], right: [-25, -90] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 430, y: 440 }] }),
+      K('left-plant', '左脚触地支撑', 0, pose({ x: 480, y: 500, yaw: 90, lean: 15, A: { left: [-55, -120], right: [55, 135] }, G: { left: [25, 8], right: [-30, -75] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 310, y: 440 }] }),
+      K('left-push', '左脚蹬离，右膝高抬', 0, pose({ x: 480, y: 492, yaw: 90, lean: 15, A: { left: [-20, -80], right: [20, 90] }, G: { left: [-25, -35], right: [55, -15] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 370, y: 440 }, { type: 'dust', x: 470, y: 676, s: 0.8 }] }),
+      K('flight-two', '双脚腾空，右膝前冲', 0, pose({ x: 480, y: 472, yaw: 90, lean: 15, A: { left: [55, 140], right: [-35, -105] }, G: { left: [-25, -90], right: [65, -30] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 430, y: 440 }] }),
+      K('right-plant-return', '右脚再次触地', 0, pose({ x: 480, y: 500, yaw: 90, lean: 15, A: { left: [55, 135], right: [-55, -120] }, G: { left: [-30, -75], right: [25, 8] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 310, y: 440 }] })
+    ], [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1], ['linear', 'linear', 'linear', 'linear', 'linear', 'linear'])),
+    'jump-loop': loopVerb('jump', { x: 300, y: 130, w: 540, h: 500 }, 0, 2, [
+      copyLoopKey(baseKeys('jump')[0], 'jump-crouch', 0, 'easeIn'),
+      copyLoopKey(baseKeys('jump')[1], 'jump-push-off', 0.2, 'easeOut'),
+      copyLoopKey(baseKeys('jump')[2], 'jump-apex', 0.45, 'easeIn'),
+      copyLoopKey(baseKeys('jump')[3], 'jump-touchdown', 0.7, 'easeOut'),
+      copyLoopKey(baseKeys('jump')[0], 'jump-crouch-return', 1, 'linear')
+    ]),
+    'fly-loop': loopVerb('fly', { x: 230, y: 110, w: 680, h: 520 }, 0, 2, timed([
+      K('fly-level', '水平飞行', 0, rig.pose({ x: 480, y: 330, rotation: 88, arms: { left: rig.arm(170, 0), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-10, 0), right: rig.leg(10, 0) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 330 }, { type: 'speed', x: 350, y: 380, s: 0.8 }] }),
+      K('fly-rise', '轻轻上浮，四肢微摆', 0, rig.pose({ x: 480, y: 314, rotation: 88, arms: { left: rig.arm(164, 4), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-14, 2), right: rig.leg(8, -2) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 314 }, { type: 'speed', x: 350, y: 364, s: 0.8 }] }),
+      K('fly-level-mid', '回到平飞高度', 0, rig.pose({ x: 480, y: 330, rotation: 88, arms: { left: rig.arm(170, 0), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-10, 0), right: rig.leg(10, 0) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 330 }, { type: 'speed', x: 350, y: 380, s: 0.8 }] }),
+      K('fly-dip', '轻轻下沉，四肢反向微摆', 0, rig.pose({ x: 480, y: 344, rotation: 88, arms: { left: rig.arm(176, -4), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-6, -2), right: rig.leg(12, 2) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 344 }, { type: 'speed', x: 350, y: 394, s: 0.8 }] }),
+      K('fly-return', '回到平飞起点', 0, rig.pose({ x: 480, y: 330, rotation: 88, arms: { left: rig.arm(170, 0), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-10, 0), right: rig.leg(10, 0) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 330 }, { type: 'speed', x: 350, y: 380, s: 0.8 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'clean-loop': loopVerb('clean', { x: 300, y: 240, w: 600, h: 460 }, 0, 2, timed([
+      K('broom-back', '扫帚后摆', 0, build({ ground: true, x: 450, yaw: 60, lean: 4, face: SMILE }, broom(496, 430, -22)), { props: { broom: { x: 496, y: 430, a: -22 }, dirt: [{ x: 600, y: 660 }, { x: 640, y: 668 }] } }),
+      K('broom-mid-forward', '扫帚向前扫', 0, build({ ground: true, x: 450, yaw: 60, lean: 8, face: SMILE }, broom(486, 437, 10)), { props: { broom: { x: 486, y: 437, a: 10 }, dirt: [{ x: 620, y: 662 }, { x: 640, y: 668 }] }, fx: [{ type: 'dust', x: 650, y: 660, s: 0.8 }] }),
+      K('broom-front', '扫到前方', 0, build({ ground: true, x: 450, yaw: 60, lean: 12, face: { mood: 1, eyes: 'open', mouth: 'open' } }, broom(480, 444, 30)), { props: { broom: { x: 480, y: 444, a: 30 }, dirt: [{ x: 640, y: 662 }], sheen: true }, fx: [{ type: 'dust', x: 660, y: 660 }] }),
+      K('broom-mid-back', '扫帚拉回', 0, build({ ground: true, x: 450, yaw: 60, lean: 8, face: SMILE }, broom(486, 437, 10)), { props: { broom: { x: 486, y: 437, a: 10 }, dirt: [{ x: 620, y: 662 }, { x: 640, y: 668 }] }, fx: [{ type: 'dust', x: 650, y: 660, s: 0.8 }] }),
+      K('broom-back-return', '回到后摆起点', 0, build({ ground: true, x: 450, yaw: 60, lean: 4, face: SMILE }, broom(496, 430, -22)), { props: { broom: { x: 496, y: 430, a: -22 }, dirt: [{ x: 600, y: 660 }, { x: 640, y: 668 }] } })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'cut-loop': loopVerb('cut', { x: 260, y: 240, w: 600, h: 440 }, 0, 2, timed([
+      K('snip-open-start', '剪刀张开起剪', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: SMILE }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 545, y: 435 } }), { props: { paper: 'cut', scissors: 'open' } }),
+      K('snip-half', '剪刀半合前进', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: { mood: 1, eyes: 'open', mouth: 'auto' } }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 570, y: 435 } }), { props: { paper: 'cut', scissors: 'half' } }),
+      K('snip-closed', '剪刀合拢剪断', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: SMILE }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 595, y: 435 } }), { props: { paper: 'cut', scissors: 'closed' } }),
+      K('snip-open-reset', '剪刀张开回到下一段', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: SMILE }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 545, y: 435 } }), { props: { paper: 'cut', scissors: 'open' } })
+    ], [0, 0.34, 0.67, 1], ['linear', 'linear', 'linear'])),
+    'dig-loop': loopVerb('dig', { x: 300, y: 240, w: 620, h: 460 }, 0, 2, [
+      copyLoopKey(baseKeys('dig')[0], 'dig-shovel-up', 0),
+      copyLoopKey(baseKeys('dig')[1], 'dig-foot-press', 0.25),
+      copyLoopKey(baseKeys('dig')[2], 'dig-lift-soil', 0.55),
+      copyLoopKey(baseKeys('dig')[3], 'dig-toss', 0.8),
+      copyLoopKey(baseKeys('dig')[0], 'dig-shovel-up-return', 1)
+    ]),
+    'ride-loop': loopVerb('ride', { x: 280, y: 270, w: 420, h: 420 }, 0, 2, timed([
+      K('crank-0', '曲柄 0 度', 0, rideCrank(0), { props: { crank: 0, spin: 0 }, fx: rideFx }),
+      K('crank-90', '曲柄 90 度', 0, rideCrank(90), { props: { crank: 90, spin: 90 }, fx: rideFx }),
+      K('crank-180', '曲柄 180 度', 0, rideCrank(180), { props: { crank: 180, spin: 180 }, fx: rideFx }),
+      K('crank-270', '曲柄 270 度', 0, rideCrank(270), { props: { crank: 270, spin: 270 }, fx: rideFx }),
+      K('crank-360', '曲柄 360 度', 0, rideCrank(360), { props: { crank: 360, spin: 360 }, fx: rideFx })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'roll-loop': loopVerb('roll', { x: 320, y: 170, w: 640, h: 510 }, 0, 2, timed([
+      K('roll-0', '团身开始向前滚', 0, rollTuck(0), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-90', '团身翻转四分之一圈', 0, rollTuck(90), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-180', '团身倒转半圈', 0, rollTuck(180), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-270', '团身翻转四分之三圈', 0, rollTuck(270), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-360', '滚满一圈回到起点', 0, rollTuck(360), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'swim-loop': loopVerb('swim', { x: 240, y: 180, w: 700, h: 480 }, 0, 2, timed([
+      K('right-recovery', '右臂出水，左臂划水', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(-60, -25), right: rig.arm(100, 8) }, legs: { left: rig.leg(12, -8), right: rig.leg(-10, -4) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 540, y: 602 }, { type: 'splash', x: 515, y: 604, s: 0.7 }] }),
+      K('right-pull', '右臂入水下划', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(-25, -45), right: rig.arm(30, -20) }, legs: { left: rig.leg(-10, -4), right: rig.leg(12, -8) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 550, y: 602 }, { type: 'splash', x: 522, y: 604, s: 0.7 }] }),
+      K('left-recovery', '左臂出水，右臂划水', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(100, 8), right: rig.arm(-60, -25) }, legs: { left: rig.leg(12, -8), right: rig.leg(-10, -4) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 540, y: 602 }, { type: 'splash', x: 515, y: 604, s: 0.7 }] }),
+      K('left-pull', '左臂入水下划', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(30, -20), right: rig.arm(-25, -45) }, legs: { left: rig.leg(-10, -4), right: rig.leg(12, -8) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 550, y: 602 }, { type: 'splash', x: 522, y: 604, s: 0.7 }] }),
+      K('right-recovery-return', '右臂再次出水', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(-60, -25), right: rig.arm(100, 8) }, legs: { left: rig.leg(12, -8), right: rig.leg(-10, -4) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 540, y: 602 }, { type: 'splash', x: 515, y: 604, s: 0.7 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear']))
+  });
+  const LOOP_ACTIONS = Object.fromEntries(Object.entries(KEYFRAMES).filter(([, action]) => action.loop).map(([id, action]) => [action.loopOf, id]));
+
+  const api = { KEYFRAMES, LOOP_ACTIONS, pose, build, absArm, absLeg, broom, swingGeometry, shovel, doorPanel, DOOR, SWING, BIKE, pedal, ACTION_PACK_VERSION };
   if (isNode) module.exports = api;
   else {
     const repo = root.ActionRepo = root.ActionRepo || {};

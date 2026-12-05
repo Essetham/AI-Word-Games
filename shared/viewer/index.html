@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动作仓库查看器</title>
+  <link rel="stylesheet" href="./viewer.css">
+</head>
+<body>
+  <header class="av-topbar">
+    <div class="av-brand">
+      <div class="av-logo">动</div>
+      <div class="av-title-wrap">
+        <h1>动作仓库查看器</h1>
+        <p>59 个共享动作 · 离线单文件 · 节奏 / Q弹 / 拖影实验台</p>
+      </div>
+    </div>
+    <nav class="av-view-tabs" aria-label="查看模式">
+      <button class="av-view-tab is-active" type="button" data-view="stage">单动作精看</button>
+      <button class="av-view-tab" type="button" data-view="grid">全部动作网格</button>
+    </nav>
+  </header>
+
+  <div class="av-layout">
+    <aside class="av-picker" aria-label="动作列表">
+      <div class="av-picker-head">
+        <input id="av-search" class="av-search" type="search" placeholder="搜索动作，例如 walk / 循环…" autocomplete="off">
+        <div class="av-filter-pills">
+          <button class="av-pill is-active" type="button" data-filter="all">全部</button>
+          <button class="av-pill" type="button" data-filter="base">基础</button>
+          <button class="av-pill" type="button" data-filter="loop">循环</button>
+        </div>
+      </div>
+      <div id="av-action-list" class="av-action-list"></div>
+    </aside>
+
+    <main class="av-main">
+      <section id="av-stage-panel" class="av-panel av-stage-panel">
+        <div class="av-stage-head">
+          <div class="av-stage-title">
+            <h2 id="av-action-title">—</h2>
+            <p id="av-action-subtitle">—</p>
+          </div>
+          <button id="av-loop-switch" class="av-loop-switch av-hidden" type="button"></button>
+        </div>
+        <div id="av-stage" class="av-stage">
+          <div id="av-stage-svg"></div>
+          <div id="av-end-overlay" class="av-end-overlay"><button id="av-replay-big" class="av-replay-big" type="button">↻ 重播</button></div>
+        </div>
+        <div class="av-controls">
+          <div class="av-transport">
+            <button id="av-play" class="av-play" type="button">暂停</button>
+            <button id="av-replay" type="button">重播</button>
+            <span id="av-progress-readout" class="av-progress-readout">0%</span>
+          </div>
+          <input id="av-scrubber" class="av-scrubber" type="range" min="0" max="1" step="0.001" value="0" aria-label="时间轴">
+          <div id="av-key-strip" class="av-key-strip"></div>
+        </div>
+        <div id="av-meta" class="av-meta"></div>
+      </section>
+
+      <section id="av-grid-panel" class="av-panel av-grid-panel av-hidden">
+        <div class="av-grid-head">
+          <h2>全部动作网格</h2>
+          <p id="av-grid-count">0 个动作</p>
+        </div>
+        <div id="av-action-grid" class="av-action-grid"></div>
+      </section>
+    </main>
+
+    <aside id="av-settings-wrap" class="av-settings-wrap">
+      <button id="av-settings-toggle" class="av-settings-toggle" type="button">⚙ 播放设置（点击折叠）</button>
+      <div class="av-settings-scroll"><div id="av-settings"></div></div>
+    </aside>
+  </div>
+
+  <script src="../motion/tween.js"></script>
+  <script src="../motion/rig.js"></script>
+  <script src="../actions/worldModels.js"></script>
+  <script src="../actions/keyframes.js"></script>
+  <script src="../motion/sample.js"></script>
+  <script src="../kits/fx.js"></script>
+  <script src="../kits/props.js"></script>
+  <script src="../actions/meta.js"></script>
+  <script src="../kits/composer.js"></script>
+  <script src="../kits/reactions.js"></script>
+  <script src="../adapters/profiles.js"></script>
+  <script src="../adapters/renderers.js"></script>
+  <script src="./settings.js"></script>
+  <script src="./viewer.js"></script>
+</body>
+</html>

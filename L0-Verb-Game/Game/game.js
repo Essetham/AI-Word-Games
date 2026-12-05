@@ -99,7 +99,7 @@
   function actOf(round) {
     return Math.min(3, Math.floor(round / 13) + 1);
   }
-  const CHALLENGE_DEFAULTS = { type: 'timed', timeSec: 60, count: 8 };
+  const CHALLENGE_DEFAULTS = { type: 'timed', timeSec: 30, count: 8 };
   const TIMED_PRESETS = [30, 60, 'endless'];
   function parseChallengeType(val) {
     return val === 'count' ? 'count' : 'timed';
@@ -108,7 +108,7 @@
     if (val === 'endless') return 'endless';
     if (Number(val) === 30) return 30;
     if (Number(val) === 60) return 60;
-    return 60;
+    return CHALLENGE_DEFAULTS.timeSec;
   }
   function formatClockSec(ms) {
     const totalSec = Math.floor(Math.max(0, ms) / 1000);
@@ -119,29 +119,37 @@
     return `${Math.max(0, Math.ceil(remainingMs / 1000))}s`;
   }
   const CHALLENGE_BASE_BPM = 96;
+  const CHALLENGE_MAX_BPM = 132;
   const CHALLENGE_BASE_POINTS = 100;
-  const CHALLENGE_MAX_MULT_TENTHS = 20;
+  const CHALLENGE_MAX_MULT_TENTHS = 30;
+  const CHALLENGE_MULT_STEP_TENTHS = 2;
+  const CHALLENGE_MULT_STEP_EVERY = 3;
+  const CHALLENGE_WRONG_MULT_LOSS_TENTHS = 4;
+  const SPEED_BONUS_FAST_MS = 1500;
+  const SPEED_BONUS_GOOD_MS = 2500;
+  const SPEED_BONUS_FAST = 0.5;
+  const SPEED_BONUS_GOOD = 0.25;
   function challengeRecordKey(kind, param) {
     return kind === 'timed' ? `timed:${param}` : `count:${param}`;
   }
-  function applyChallengeCorrect({ streak, multTenths, multProgress }, inFinalThird) {
+  function speedBonusFor(answerMs) {
+    if (!Number.isFinite(answerMs)) return 0;
+    if (answerMs <= SPEED_BONUS_FAST_MS) return SPEED_BONUS_FAST;
+    if (answerMs <= SPEED_BONUS_GOOD_MS) return SPEED_BONUS_GOOD;
+    return 0;
+  }
+  function applyChallengeCorrect({ streak, multTenths, multProgress }, speedBonus = 0) {
     const nextStreak = streak + 1;
-    let nextMult = multTenths, nextProg = multProgress;
-    if (inFinalThird) {
-      nextMult = Math.min(CHALLENGE_MAX_MULT_TENTHS, nextMult + 1);
+    let nextMult = multTenths, nextProg = multProgress + 1;
+    if (nextProg >= CHALLENGE_MULT_STEP_EVERY) {
+      nextMult = Math.min(CHALLENGE_MAX_MULT_TENTHS, nextMult + CHALLENGE_MULT_STEP_TENTHS);
       nextProg = 0;
-    } else if (nextStreak > 3) {
-      nextProg += 1;
-      if (nextProg >= 2) {
-        nextMult = Math.min(CHALLENGE_MAX_MULT_TENTHS, nextMult + 1);
-        nextProg = 0;
-      }
     }
-    const points = (CHALLENGE_BASE_POINTS * nextMult) / 10;
+    const points = Math.round((CHALLENGE_BASE_POINTS * nextMult) / 10 * (1 + speedBonus));
     return { streak: nextStreak, multTenths: nextMult, multProgress: nextProg, points };
   }
-  function applyChallengeWrong() {
-    return { streak: 0, multTenths: 10, multProgress: 0, bpm: CHALLENGE_BASE_BPM };
+  function applyChallengeWrong({ multTenths = 10 } = {}) {
+    return { streak: 0, multTenths: Math.max(10, multTenths - CHALLENGE_WRONG_MULT_LOSS_TENTHS), multProgress: 0, bpm: CHALLENGE_BASE_BPM };
   }
   function formatMult(multTenths) {
     return `×${(multTenths / 10).toFixed(1)}`;
@@ -170,11 +178,29 @@
     const color = TOP_SPOTLIGHT_COLORS[mode] || '#ffe169';
     return { on: true, beamOpacity: 0.62, lamps: baseAngles.map(angle => ({ angle, color })) };
   }
-  const FEVER_STREAK_THRESHOLD = 5;
+  const FEVER_FIRST_THRESHOLD = 6;
+  const FEVER_SECOND_THRESHOLD = 16;
+  const FEVER_MAX_PER_RUN = 2;
+  const FEVER_CHARGE_SECONDS = 10;
+  const FEVER_WAVE_SECONDS = 5;
+  const FEVER_TOTAL_SECONDS = 10;
+  const FEVER_POINT_MULT = 2;
+  const FEVER_WAVE_BONUS = 100;
+  const FEVER_PERFECT_BONUS = 200;
   const FEVER_SLOT_COUNT = 3;
   const FEVER_MIN_SLOTS = 2;
   const FEVER_MAX_SLOTS = 6;
   const FEVER_WAVES_DEFAULT = 2;
+  function nextFeverThreshold(feverCount) {
+    return feverCount >= 1 ? FEVER_SECOND_THRESHOLD : FEVER_FIRST_THRESHOLD;
+  }
+  function feverChargeTotal(corrects, elapsedMs) {
+    return Math.max(0, corrects) + Math.floor(Math.max(0, elapsedMs) / (FEVER_CHARGE_SECONDS * 1000));
+  }
+  function calcFeverSpanBeats(bpm, seconds = FEVER_WAVE_SECONDS) {
+    const value = Number(bpm) > 0 ? Number(bpm) : CHALLENGE_BASE_BPM;
+    return Math.max(6, Math.round((seconds * value) / 60));
+  }
   function calcBeltPosition(tNorm) {
     const T1 = 0.5 / 1.3, T2 = 1.1 / 1.3;
     if (tNorm <= 0) return 0;
@@ -229,7 +255,7 @@
   function isFeverWaveComplete(wave) {
     return wave.statuses.every(st => st === 'resolved');
   }
-  const api = { VERSION, createGameState, currentVerb, currentOptions, currentAttempts, chooseAnswer, completeCelebration, advanceGame, validateSavedState, deriveStats, actOf, CHALLENGE_DEFAULTS, TIMED_PRESETS, parseChallengeType, parseChallengeTime, formatClockSec, formatCountdownSec, OPTION_REVEAL_STEP_BEATS, calcRevealedCount, CHALLENGE_BASE_BPM, CHALLENGE_BASE_POINTS, CHALLENGE_MAX_MULT_TENTHS, challengeRecordKey, applyChallengeCorrect, applyChallengeWrong, formatMult, TOP_SPOTLIGHT_COLORS, getSpotlightState, FEVER_STREAK_THRESHOLD, FEVER_SLOT_COUNT, FEVER_WAVES_DEFAULT, createFeverWave, selectFeverOption, resolveFeverOnBeltExit, isFeverWaveComplete, FEVER_MIN_SLOTS, FEVER_MAX_SLOTS, calcBeltPosition, calcFeverBeltSpanBeats };
+  const api = { VERSION, createGameState, currentVerb, currentOptions, currentAttempts, chooseAnswer, completeCelebration, advanceGame, validateSavedState, deriveStats, actOf, CHALLENGE_DEFAULTS, TIMED_PRESETS, parseChallengeType, parseChallengeTime, formatClockSec, formatCountdownSec, OPTION_REVEAL_STEP_BEATS, calcRevealedCount, CHALLENGE_BASE_BPM, CHALLENGE_MAX_BPM, CHALLENGE_BASE_POINTS, CHALLENGE_MAX_MULT_TENTHS, CHALLENGE_MULT_STEP_TENTHS, CHALLENGE_MULT_STEP_EVERY, CHALLENGE_WRONG_MULT_LOSS_TENTHS, SPEED_BONUS_FAST_MS, SPEED_BONUS_GOOD_MS, speedBonusFor, challengeRecordKey, applyChallengeCorrect, applyChallengeWrong, formatMult, TOP_SPOTLIGHT_COLORS, getSpotlightState, FEVER_FIRST_THRESHOLD, FEVER_SECOND_THRESHOLD, FEVER_MAX_PER_RUN, FEVER_CHARGE_SECONDS, FEVER_WAVE_SECONDS, FEVER_TOTAL_SECONDS, FEVER_POINT_MULT, FEVER_WAVE_BONUS, FEVER_PERFECT_BONUS, nextFeverThreshold, feverChargeTotal, calcFeverSpanBeats, FEVER_SLOT_COUNT, FEVER_WAVES_DEFAULT, createFeverWave, selectFeverOption, resolveFeverOnBeltExit, isFeverWaveComplete, FEVER_MIN_SLOTS, FEVER_MAX_SLOTS, calcBeltPosition, calcFeverBeltSpanBeats };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     Object.assign(root.L0VerbGame = root.L0VerbGame || {}, api);
@@ -237,13 +263,13 @@
   }
   function startBrowser(app) {
     const byId = id => document.getElementById(id);
-    const elements = Object.fromEntries(['settings-btn', 'settings-menu', 'settings-home', 'settings-words-page', 'open-words-page', 'words-entry-count', 'words-back', 'words-page-count', 'settings-word-picker', 'quick-challenge-btn', 'round', 'stars', 'mode-menu', 'char-menu', 'bpm-slider', 'bpm-val', 'challenge', 'sound', 'restart', 'scene', 'options', 'combo', 'fx-layer', 'timer-track', 'timer-fill', 'beat-dots', 'ch-progress-track', 'ch-progress-fill', 'ch-progress-label', 'ch-score-hud', 'ch-score-pill', 'ch-score-val', 'ch-mult-badge', 'ch-best-pill', 'ch-best-label', 'ch-best-val', 'dialog', 'dialog-title', 'dialog-text', 'dialog-extra', 'dialog-cancel', 'dialog-confirm', 'challenge-dialog', 'ch-settings-panel', 'ch-cancel', 'ch-start'].map(id => [id, byId(id)]));
+    const elements = Object.fromEntries(['settings-btn', 'settings-menu', 'settings-home', 'settings-words-page', 'open-words-page', 'words-entry-count', 'words-back', 'words-page-count', 'settings-word-picker', 'quick-challenge-btn', 'round', 'stars', 'mode-menu', 'char-menu', 'bpm-slider', 'bpm-val', 'challenge', 'sound', 'restart', 'scene', 'options', 'combo', 'fx-layer', 'timer-track', 'timer-fill', 'beat-dots', 'fever-charge', 'fever-charge-fill', 'ch-progress-track', 'ch-progress-fill', 'ch-progress-label', 'ch-score-hud', 'ch-score-pill', 'ch-score-val', 'ch-mult-badge', 'ch-best-pill', 'ch-best-label', 'ch-best-val', 'dialog', 'dialog-title', 'dialog-text', 'dialog-extra', 'dialog-cancel', 'dialog-confirm', 'challenge-dialog', 'ch-settings-panel', 'ch-cancel', 'ch-start'].map(id => [id, byId(id)]));
     const stage = document.querySelector('.stage');
     const topLightsEl = document.getElementById('stage-top-lights');
     const theatre = document.querySelector('.theatre');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const noop = () => {};
-    const audio = app.audio || { isEnabled: () => false, setEnabled: noop, toggle: () => false, tap: noop, wrong: noop, correct: noop, star: noop, whoosh: noop, fanfare: noop, speak: noop, clapper: noop, timeout: noop, beat: { getBpm: () => 120, setBpm: noop, getBeat: () => performance.now() / 500, getBarBeat: () => 0, nextGridBeat: () => 0, nextWholeBeat: () => 0, beatsToMs: b => b * 500, startBgm: noop, stopBgm: noop, isBgmPlaying: () => false, unlock: noop } };
+    const audio = app.audio || { isEnabled: () => false, setEnabled: noop, toggle: () => false, tap: noop, wrong: noop, correct: noop, star: noop, whoosh: noop, fanfare: noop, speak: noop, clapper: noop, timeout: noop, setFever: noop, isFever: () => false, feverTail: noop, beat: { getBpm: () => 120, setBpm: noop, getBeat: () => performance.now() / 500, getBarBeat: () => 0, nextGridBeat: () => 0, nextWholeBeat: () => 0, beatsToMs: b => b * 500, startBgm: noop, stopBgm: noop, isBgmPlaying: () => false, unlock: noop } };
     let dialogAction = null, lastFocus = null;
     let svg = null, starInFlight = false, shownStars = 0, lastComboStreak = 0;
     let fxTimers = [];
@@ -251,7 +277,7 @@
     let optionReveal = null;
     let questionStartBeat = 0, celebSeq = 0, selSeq = 0, lastBeatIdx = -1, bgmStarted = false;
     let challenge = null;
-    let fever = null, feverCharge = 0, pendingFeverStart = false;
+    let fever = null, feverCorrects = 0, pendingFeverStart = false;
     const BELT_SPAN_BEATS = 10;
     function randomSeed() {
       if (root.crypto && root.crypto.getRandomValues) return root.crypto.getRandomValues(new Uint32Array(1))[0];
@@ -671,11 +697,8 @@
     function isEndlessChallenge(ch) {
       return ch.kind === 'timed' ? ch.timeLimitSec === 'endless' : ch.total === 'endless';
     }
-    function isFinalThird(ch) {
-      return Boolean(ch && ch.kind === 'timed' && ch.timeLimitSec !== 'endless' && (ch.timeLimitSec * 1000 - ch.elapsedMs) <= (ch.timeLimitSec * 1000) / 3);
-    }
     function resetChallengeMomentum(ch) {
-      const res = applyChallengeWrong();
+      const res = applyChallengeWrong(ch);
       ch.streak = res.streak;
       ch.multTenths = res.multTenths;
       ch.multProgress = res.multProgress;
@@ -808,6 +831,32 @@
       layer.appendChild(callout);
       const timer = setTimeout(() => { callout.remove(); }, 1200);
       fxTimers.push(timer);
+    }
+    let scorePopSeq = 0;
+    function spawnScorePop(points, opts) {
+      const layer = elements['fx-layer'];
+      const pop = document.createElement('div');
+      pop.className = 'score-pop' + (opts && opts.fever ? ' is-fever' : '') + (opts && opts.bonus ? ' is-bonus' : '');
+      const value = document.createElement('span');
+      value.className = 'score-pop-val';
+      value.textContent = `+${points}`;
+      pop.appendChild(value);
+      const bits = [];
+      if (opts && opts.mult) bits.push(formatMult(opts.mult));
+      if (opts && opts.speedBonus) bits.push(`⚡ 速度 +${Math.round(opts.speedBonus * 100)}%`);
+      if (opts && opts.fever) bits.push(`🔥 FEVER ×${FEVER_POINT_MULT}`);
+      if (opts && opts.bonus) bits.push('BONUS');
+      if (bits.length) {
+        const sub = document.createElement('span');
+        sub.className = 'score-pop-sub';
+        sub.textContent = bits.join(' · ');
+        pop.appendChild(sub);
+      }
+      const jitter = ((scorePopSeq++ % 3) - 1) * 5;
+      pop.style.left = `calc(50% + ${jitter}%)`;
+      pop.style.top = '42%';
+      layer.appendChild(pop);
+      fxTimers.push(setTimeout(() => pop.remove(), 1050));
     }
     function flyStar() {
       starInFlight = false;
@@ -986,6 +1035,7 @@
       if (wrongPicks.includes(option)) return;
       ensureBgm();
       audio.tap();
+      if (challenge && challenge !== 'settling') challenge.answerAtMs = performance.now();
       const button = elements.options.querySelector(`[data-verb="${option}"]`);
       if (button) button.classList.add('is-queued');
       pendingChoice = { option, targetBeat: audio.beat.nextGridBeat(0.5, 0.055), token: ++selSeq };
@@ -1011,7 +1061,6 @@
           freeTriedWrong.push(option);
           freeStreak = 0;
         }
-        feverCharge = 0;
         audio.wrong();
         const wrongButton = elements.options.querySelector(`[data-verb="${option}"]`);
         if (wrongButton) wrongButton.classList.add('opt-shake');
@@ -1027,7 +1076,9 @@
       // CORRECT
       let streak;
       if (challenge && challenge !== 'settling') {
-        const res = applyChallengeCorrect(challenge, isFinalThird(challenge));
+        const answerMs = challenge.answerAtMs === null || challenge.questionStartMs === null ? Infinity : challenge.answerAtMs - challenge.questionStartMs;
+        const speedBonus = speedBonusFor(answerMs);
+        const res = applyChallengeCorrect(challenge, speedBonus);
         challenge.streak = res.streak;
         challenge.multTenths = res.multTenths;
         challenge.multProgress = res.multProgress;
@@ -1046,6 +1097,7 @@
         pill.classList.remove('is-bump');
         void pill.offsetWidth;
         pill.classList.add('is-bump');
+        spawnScorePop(res.points, { mult: res.multTenths, speedBonus });
       } else {
         freeStreak += 1;
         freeBestStreak = Math.max(freeBestStreak, freeStreak);
@@ -1054,11 +1106,8 @@
         freeCorrectCount += 1;
         if (freeCorrectCount >= 4) unlockChallenge();
       }
-      feverCharge += 1;
-      if (!feverForced && !fever && feverCharge >= FEVER_STREAK_THRESHOLD) {
-        pendingFeverStart = true;
-        spawnCallout('🔥 FEVER TIME!', 'gold', 28);
-      }
+      feverCorrects += 1;
+      maybeChargeFever();
       audio.correct(streak);
       if (effectiveMode() === 'manga') audio.clapper();
       if (!reduced.matches) spawnConfetti();
@@ -1133,7 +1182,6 @@
           pendingChoice = null;
         }
         audio.timeout();
-        feverCharge = 0;
         resetChallengeMomentum(challenge);
         challenge.answered += 1;
         const id = qid();
@@ -1146,8 +1194,12 @@
       clearFx();
       if (pendingFeverStart) {
         pendingFeverStart = false;
-        const countDone = challenge && challenge !== 'settling' && challenge.total !== 'endless' && challenge.idx + 1 >= challenge.total;
-        if (!feverForced && !countDone && challenge !== 'settling') {
+        const ch = challenge && challenge !== 'settling' ? challenge : null;
+        const countDone = ch && ch.total !== 'endless' && ch.idx + 1 >= ch.total;
+        const underCap = !ch || ch.feverCount < FEVER_MAX_PER_RUN;
+        const remainingMs = ch && ch.kind === 'timed' && ch.timeLimitSec !== 'endless' ? ch.timeLimitSec * 1000 - ch.elapsedMs : Infinity;
+        const enoughTime = remainingMs === Infinity || remainingMs >= 1000;
+        if (!feverForced && !countDone && challenge !== 'settling' && underCap && enoughTime) {
           if (challenge) {
             challenge.idx += 1;
             if (challenge.total !== 'endless' && challenge.idx >= challenge.total) { endChallenge(); return; }
@@ -1174,6 +1226,40 @@
       elements.scene.classList.add('is-entering');
       const timer = setTimeout(() => elements.scene.classList.remove('is-entering'), 300);
       fxTimers.push(timer);
+    }
+    function armFever() {
+      if (pendingFeverStart) return;
+      pendingFeverStart = true;
+      spawnCallout('🔥 FEVER TIME!', 'gold', 28);
+    }
+    function maybeChargeFever() {
+      if (feverForced || fever || pendingFeverStart || challenge === 'settling') return;
+      const ch = challenge;
+      if (ch && ch.feverCount >= FEVER_MAX_PER_RUN) return;
+      if (feverChargeTotal(feverCorrects, ch ? ch.elapsedMs : 0) >= nextFeverThreshold(ch ? ch.feverCount : 0)) armFever();
+    }
+    function maybePityFever() {
+      const ch = challenge;
+      if (!ch || ch === 'settling' || fever || pendingFeverStart || feverForced) return;
+      if (ch.feverCount >= FEVER_MAX_PER_RUN) return;
+      if (ch.kind !== 'timed' || ch.timeLimitSec === 'endless') return;
+      if (ch.feverCount === 0 && ch.timeLimitSec * 1000 - ch.elapsedMs <= (FEVER_TOTAL_SECONDS + 5) * 1000) armFever();
+    }
+    let feverChargeShown = -1;
+    function syncFeverCharge() {
+      const el = elements['fever-charge'];
+      const ch = challenge && challenge !== 'settling' ? challenge : null;
+      const threshold = nextFeverThreshold(ch ? ch.feverCount : 0);
+      const total = feverChargeTotal(feverCorrects, ch ? ch.elapsedMs : 0);
+      const visible = !fever && challenge !== 'settling' && total > 0 && (!ch || ch.feverCount < FEVER_MAX_PER_RUN);
+      el.hidden = !visible;
+      if (!visible) { feverChargeShown = -1; return; }
+      const pct = Math.round(Math.min(1, total / threshold) * 100);
+      if (pct !== feverChargeShown) {
+        feverChargeShown = pct;
+        elements['fever-charge-fill'].style.width = `${pct}%`;
+      }
+      el.classList.toggle('is-ready', total >= threshold);
     }
     // ---------- fever mode ----------
     function pickFeverCandidates(prevVerbs) {
@@ -1207,7 +1293,7 @@
       const maxWaves = inChallenge && challenge.kind === 'count' && challenge.total !== 'endless'
         ? Math.max(1, Math.min(FEVER_WAVES_DEFAULT, Math.ceil((challenge.total - challenge.idx) / feverSlots)))
         : FEVER_WAVES_DEFAULT;
-      const spanBeats = calcFeverBeltSpanBeats(feverSlots);
+      const spanBeats = calcFeverSpanBeats(audio.beat.getBpm());
       const belt = buildFeverCards(candidates, advBeat, spanBeats);
       fever = {
         startBeat: advBeat, waveIndex: 0, maxWaves,
@@ -1216,24 +1302,31 @@
         spanBeats,
         forced: Boolean(opts && opts.forced),
         waveDoneBeat: null, endChallengeAt: null,
+        anyWrong: false,
         roster: CHAR_IDS.slice()
       };
+      if (inChallenge) {
+        challenge.feverCount = (challenge.feverCount || 0) + 1;
+        challenge.lastTickMs = null;
+      }
       elements['timer-track'].hidden = true;
       stage.classList.add('is-fever');
       optionReveal = null;
-      audio.whoosh();
+      audio.setFever(true);
       renderControls();
     }
     function clearFever() {
+      audio.setFever(false);
       if (!fever) return;
       fever = null;
       pendingFeverStart = false;
-      feverCharge = 0;
+      if (!challenge || challenge === 'settling') feverCorrects = 0;
       elements.options.classList.remove('is-conveyor');
       stage.classList.remove('is-fever');
     }
     function exitFever(advBeat) {
       clearFever();
+      audio.feverTail();
       audio.whoosh();
       if (challenge && challenge !== 'settling') {
         if (challenge.kind === 'count' && challenge.total !== 'endless' && challenge.idx >= challenge.total) {
@@ -1257,7 +1350,7 @@
     function startNextFeverWave(nowBeat) {
       const prevVerbs = fever.wave.verbs;
       const candidates = pickFeverCandidates(prevVerbs);
-      fever.spanBeats = calcFeverBeltSpanBeats(feverSlots);
+      fever.spanBeats = calcFeverSpanBeats(audio.beat.getBpm());
       const belt = buildFeverCards(candidates, nowBeat, fever.spanBeats);
       fever.waveIndex += 1;
       fever.wave = createFeverWave(candidates);
@@ -1269,16 +1362,18 @@
     function awardFeverPoints(isTripleCombo) {
       let streak;
       if (challenge && challenge !== 'settling') {
-        const res = applyChallengeCorrect(challenge, isFinalThird(challenge));
+        const res = applyChallengeCorrect(challenge, 0);
         challenge.streak = res.streak;
         challenge.multTenths = res.multTenths;
         challenge.multProgress = res.multProgress;
-        challenge.score += res.points + (isTripleCombo ? 50 : 0);
+        const points = Math.round(res.points * FEVER_POINT_MULT);
+        challenge.score += points;
         challenge.bestStreak = Math.max(challenge.bestStreak, challenge.streak);
         challenge.correctCount += 1;
         challenge.answered += 1;
         challenge.idx += 1;
         streak = challenge.streak;
+        spawnScorePop(points, { mult: res.multTenths, fever: true });
         const prevStored = getHighScore(challenge.recordKey);
         if (challenge.score > prevStored) setHighScore(challenge.recordKey, challenge.score);
         if (challenge.startBest > 0 && challenge.score > challenge.startBest && !challenge.brokeRecord) {
@@ -1303,6 +1398,22 @@
         spawnCallout(n === 3 ? '✨ TRIPLE FEVER!' : `✨ ${n}× FEVER COMBO!`, 'gold', 30);
         audio.star();
       }
+    }
+    function awardFeverBonus(amount, text) {
+      if (challenge && challenge !== 'settling') {
+        challenge.score += amount;
+        if (challenge.score > getHighScore(challenge.recordKey)) setHighScore(challenge.recordKey, challenge.score);
+        syncFeverScore();
+      } else {
+        freeScore += 1;
+      }
+      spawnScorePop(amount, { bonus: true });
+      if (text) spawnCallout(text, 'gold', 34);
+      if (!reduced.matches) spawnConfetti();
+    }
+    function finishFeverRewards() {
+      if (!fever) return;
+      if (!fever.anyWrong) awardFeverBonus(FEVER_PERFECT_BONUS, `PERFECT FEVER +${FEVER_PERFECT_BONUS}`);
     }
     function syncFeverScore() {
       shownStars = challenge && challenge !== 'settling' ? challenge.score : freeScore;
@@ -1343,9 +1454,7 @@
         stage.classList.add('is-shaking');
         const shakeTimer = setTimeout(() => stage.classList.remove('is-shaking'), 450);
         fxTimers.push(shakeTimer);
-        feverCharge = 0;
-        if (challenge && challenge !== 'settling') resetChallengeMomentum(challenge);
-        else freeStreak = 0;
+        fever.anyWrong = true;
       }
       syncScoreHud();
     }
@@ -1417,18 +1526,23 @@
       if (!fever) return;
       if (fever.waveDoneBeat === null && isFeverWaveComplete(fever.wave)) {
         fever.waveDoneBeat = nowBeat + 1.5;
+        awardFeverBonus(FEVER_WAVE_BONUS, `WAVE CLEAR +${FEVER_WAVE_BONUS}`);
         if (challenge && challenge !== 'settling' && challenge.kind === 'count' && challenge.total !== 'endless' && challenge.idx >= challenge.total) {
           fever.endChallengeAt = fever.waveDoneBeat;
         }
       }
       if (fever.waveDoneBeat !== null && nowBeat >= fever.waveDoneBeat) {
         if (fever.endChallengeAt !== null) {
+          finishFeverRewards();
           clearFever();
           endChallenge();
           return;
         }
         if ((fever.forced && feverForced) || fever.waveIndex + 1 < fever.maxWaves) startNextFeverWave(nowBeat);
-        else exitFever(Math.ceil(nowBeat - 0.04));
+        else {
+          finishFeverRewards();
+          exitFever(Math.ceil(nowBeat - 0.04));
+        }
       }
     }
     function updateTopSpotlights(nowBeat) {
@@ -1490,17 +1604,17 @@
       else if (endless) tBpm = Math.min(1, Math.max(0, challenge.idx - challenge.bpmResetIdx) / 19);
       else tBpm = challenge.total > 1 ? clamp01(Math.max(0, challenge.idx - challenge.bpmResetIdx) / (challenge.total - 1)) : 1;
       challenge.verb = endless ? nextEndlessVerb() : challenge.plan[challenge.idx];
-      const nextOpt = tOpt < 0.2 ? 2 : tOpt < 0.45 ? 3 : tOpt < 0.75 ? 4 : 5;
+      const nextOpt = tOpt < 0.25 ? 2 : tOpt < 0.55 ? 3 : 4;
       challenge.optCount = Math.max(challenge.optCount || 2, nextOpt);
       challenge.options = buildOptionsFor(challenge.verb, challenge.optCount, challenge.seed + challenge.idx * 37);
-      challenge.bpm = isEndlessChallenge(challenge)
-        ? Math.min(176, Math.round(CHALLENGE_BASE_BPM + 68 * tBpm + Math.max(0, challenge.idx - challenge.bpmResetIdx - 19) * 1.5))
-        : Math.round(CHALLENGE_BASE_BPM + 68 * tBpm);
+      challenge.bpm = Math.min(CHALLENGE_MAX_BPM, Math.round(CHALLENGE_BASE_BPM + (CHALLENGE_MAX_BPM - CHALLENGE_BASE_BPM) * tBpm));
       audio.beat.setBpm(challenge.bpm);
       syncBpmUi(challenge.bpm);
-      challenge.limitBeats = Math.round(16 - 10 * tBpm);
+      challenge.limitBeats = ((10 - 6 * tBpm) * challenge.bpm) / 60;
       challenge.timerElapsed = 0;
       challenge.timerTickBeat = questionStartBeat;
+      challenge.questionStartMs = performance.now();
+      challenge.answerAtMs = null;
       challenge.triedWrong = false;
       challenge.triedWrongList = [];
       challenge.mode = gameMode === 'random' ? pickOther(BASE_MODES, challenge.mode) : gameMode;
@@ -1519,13 +1633,14 @@
         total, idx: 0, seed: randomSeed(), verb: null, bag: [],
         score: 0, streak: 0, bestStreak: 0, correctCount: 0, missed: [],
         elapsedMs: 0, lastTickMs: null, timedOut: false, answered: 0,
-        multTenths: 10, multProgress: 0,
+        multTenths: 10, multProgress: 0, feverCount: 0,
+        questionStartMs: 0, answerAtMs: null,
         bpmResetElapsedMs: 0, bpmResetIdx: 0, optCount: 2,
         recordKey, startBest: getHighScore(recordKey), brokeRecord: false,
         plan: total === 'endless' ? [] : buildPlan(words, total)
       };
       clearFever();
-      feverCharge = 0;
+      feverCorrects = 0;
       pendingFeverStart = false;
       questionStartBeat = Math.ceil(audio.beat.getBeat() + 0.5);
       setupChallengeQuestion();
@@ -1540,6 +1655,8 @@
     }
     function exitChallenge() {
       clearFever();
+      feverCorrects = 0;
+      pendingFeverStart = false;
       challenge = null;
       elements['timer-track'].hidden = true;
       audio.beat.setBpm(freeBpm);
@@ -1687,7 +1804,7 @@
     }
     function restartGame() {
       clearFever();
-      feverCharge = 0;
+      feverCorrects = 0;
       pendingFeverStart = false;
       if (challenge) { challenge = null; elements['timer-track'].hidden = true; }
       clearFx();
@@ -1835,13 +1952,15 @@
       }
       const nowBeat = audio.beat.getBeat();
       updateBeatDots(nowBeat);
-      if (challenge && challenge !== 'settling' && challenge.kind === 'timed' && updateTimedChallenge(performance.now())) return;
+      if (challenge && challenge !== 'settling' && challenge.kind === 'timed' && !fever && updateTimedChallenge(performance.now())) return;
       processOptionReveal(nowBeat);
       if (challenge && challenge !== 'settling') updateTimer(nowBeat);
       processPending(nowBeat);
       processCeleb(nowBeat);
       processWrong(nowBeat);
       processTimeout(nowBeat);
+      if (!fever && challenge && challenge !== 'settling') { maybeChargeFever(); maybePityFever(); }
+      syncFeverCharge();
       updateTopSpotlights(nowBeat);
       if (fever) processFever(nowBeat);
       if (fever) {

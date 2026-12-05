@@ -73,6 +73,18 @@ function validateRepo(opts = {}) {
       finiteNumbers(key.pose, `${id}.${key.id}.pose`, structureErrors);
       if (key.friend) finiteNumbers(key.friend, `${id}.${key.id}.friend`, structureErrors);
     }
+    if (action.loop === true) {
+      if (!Array.isArray(action.keys) || action.keys.length === 0 || action.keys[0].t !== 0 || action.keys[action.keys.length - 1].t !== 1) structureErrors.push(`${id}: loop keys must span exactly t=0 to t=1`);
+      if (!action.loopOf || !kp.KEYFRAMES[action.loopOf] || kp.KEYFRAMES[action.loopOf].loop) structureErrors.push(`${id}: invalid loopOf ${action.loopOf}`);
+      try {
+        const first = rig.skeleton(action.keys[0].pose);
+        const last = rig.skeleton(action.keys[action.keys.length - 1].pose);
+        for (const joint of ['head', 'shoulder', 'hip', 'leftHand', 'rightHand', 'leftElbow', 'rightElbow', 'leftKnee', 'rightKnee', 'leftFoot', 'rightFoot']) {
+          const distance = Math.hypot(first[joint].x - last[joint].x, first[joint].y - last[joint].y);
+          if (distance > 0.1) structureErrors.push(`${id}: loop seam ${joint} differs by ${distance.toFixed(3)}px`);
+        }
+      } catch (err) { structureErrors.push(`${id}: loop seam skeleton throws ${err.message}`); }
+    }
     if (!meta.ACTION_META[id]) structureErrors.push(`${id}: missing ACTION_META`);
     else if (meta.ACTION_META[id].requires.climaxKey !== action.success) structureErrors.push(`${id}: ACTION_META climax mismatch`);
   }

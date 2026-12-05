@@ -40,7 +40,7 @@ test('action pack version negotiation accepts compatible ranges and rejects majo
 });
 
 test('ACTION_META covers every action with complete derived requirements', () => {
-  assert.equal(Object.keys(meta.ACTION_META).length, 39);
+  assert.equal(Object.keys(meta.ACTION_META).length, 59);
   assert.deepEqual(Object.keys(meta.ACTION_META).sort(), Object.keys(kp.KEYFRAMES).sort());
   for (const [id, action] of Object.entries(kp.KEYFRAMES)) {
     const m = meta.ACTION_META[id];
@@ -154,10 +154,106 @@ test('schema file parses and validateRepo admission checks pass', () => {
   const result = validateRepo();
   assert.equal(result.ok, true, result.errors.join('\n'));
   assert.deepEqual(result.errors, []);
-  assert.equal(result.actions, 39);
+  assert.equal(result.actions, 59);
   assert.equal(result.adapters, 10);
   assert.equal(result.l3Coverage, 1);
   for (const check of Object.values(result.checks)) assert.equal(check.ok, true);
+});
+
+
+const LOOP_JOINTS = ['head', 'shoulder', 'hip', 'leftHand', 'rightHand', 'leftElbow', 'rightElbow', 'leftKnee', 'rightKnee', 'leftFoot', 'rightFoot'];
+const EXPECTED_LOOP_BASES = ['look', 'watch', 'listen', 'sing', 'play', 'draw', 'eat', 'drink', 'sleep', 'wash', 'walk', 'run', 'jump', 'fly', 'clean', 'cut', 'dig', 'ride', 'roll', 'swim'];
+function loopBend(start, mid, end) {
+  let value = (Math.atan2(end.x - mid.x, end.y - mid.y) - Math.atan2(mid.x - start.x, mid.y - start.y)) * 180 / Math.PI;
+  value = ((value % 360) + 540) % 360 - 180;
+  return value === -180 ? 180 : value;
+}
+function assertLoopAnatomy(pose, label) {
+  const sine = Math.sin(pose.yaw * Math.PI / 180);
+  if (Math.abs(sine) < 0.3) return;
+  const sigma = Math.sign(sine);
+  const sk = rig.skeleton(pose);
+  for (const side of ['left', 'right']) {
+    const elbow = sigma * loopBend(sk[side + 'Shoulder'], sk[side + 'Elbow'], sk[side + 'Hand']);
+    assert.ok(elbow >= -0.5 && elbow <= 165.5, `${label} ${side} elbow ${elbow.toFixed(1)}`);
+    const knee = sigma * loopBend(sk[side + 'Hip'], sk[side + 'Knee'], sk[side + 'Foot']);
+    assert.ok(knee >= -165.5 && knee <= 0.5, `${label} ${side} knee ${knee.toFixed(1)}`);
+  }
+}
+function assertNoJointJump(a, b, label) {
+  for (const joint of LOOP_JOINTS) {
+    const step = Math.hypot(a[joint].x - b[joint].x, a[joint].y - b[joint].y);
+    assert.ok(step < 15, `${label} ${joint} jumps ${step.toFixed(2)}px`);
+  }
+}
+
+test('LOOP_ACTIONS exposes exactly the 20 seamless loop variants with loop metadata', () => {
+  assert.deepEqual(Object.keys(kp.LOOP_ACTIONS).sort(), [...EXPECTED_LOOP_BASES].sort());
+  for (const baseId of EXPECTED_LOOP_BASES) {
+    const loopId = `${baseId}-loop`;
+    assert.equal(kp.LOOP_ACTIONS[baseId], loopId);
+    assert.ok(kp.KEYFRAMES[loopId], loopId);
+    assert.equal(kp.KEYFRAMES[loopId].loop, true);
+    assert.equal(kp.KEYFRAMES[loopId].loopOf, baseId);
+    assert.equal(meta.ACTION_META[loopId].loop, true);
+    assert.equal(meta.ACTION_META[loopId].loopOf, baseId);
+    assert.deepEqual(Object.keys(meta.ACTION_META[loopId].requires).sort(), ['anchors', 'climaxKey', 'contacts', 'cues', 'fx', 'hasFriend', 'views']);
+  }
+});
+
+test('every loop action has exact t=0 to t=1 seamless endpoints and a continuous wrap seam', () => {
+  for (const baseId of EXPECTED_LOOP_BASES) {
+    const id = kp.LOOP_ACTIONS[baseId];
+    const keys = kp.KEYFRAMES[id].keys;
+    assert.equal(keys[0].t, 0, id);
+    assert.equal(keys[keys.length - 1].t, 1, id);
+    for (let i = 1; i < keys.length; i++) assert.ok(keys[i].t > keys[i - 1].t && keys[i].t <= 1, `${id} key ${i}`);
+    const first = rig.skeleton(keys[0].pose);
+    const last = rig.skeleton(keys[keys.length - 1].pose);
+    for (const joint of LOOP_JOINTS) {
+      const distance = Math.hypot(first[joint].x - last[joint].x, first[joint].y - last[joint].y);
+      assert.ok(distance < 1e-3, `${id} seam ${joint} differs by ${distance}`);
+    }
+    assertNoJointJump(rig.skeleton(sample.sampleAction(id, 0.999).pose), rig.skeleton(sample.sampleAction(id, 0.001).pose), `${id} wrap`);
+  }
+});
+
+test('every loop action moves continuously with anatomically valid side-view joints', () => {
+  for (const baseId of EXPECTED_LOOP_BASES) {
+    const id = kp.LOOP_ACTIONS[baseId];
+    let previous = null;
+    for (let i = 0; i <= 1000; i++) {
+      const t = i / 1000;
+      const pose = sample.sampleAction(id, t).pose;
+      const sk = rig.skeleton(pose);
+      if (previous) assertNoJointJump(previous, sk, `${id} at ${t}`);
+      assertLoopAnatomy(pose, `${id} at ${t}`);
+      previous = sk;
+    }
+  }
+});
+
+test('every loop action renders finite valid SVG in composer and built-in adapters', () => {
+  for (const baseId of EXPECTED_LOOP_BASES) {
+    const id = kp.LOOP_ACTIONS[baseId];
+    for (const t of [0, 0.37, 1]) {
+      const frame = sample.sampleAction(id, t);
+      const body = composer.keyBody(id, frame, 'hero');
+      assert.ok(body.length > 300, `${id} composer body`);
+      assert.doesNotMatch(body, /NaN|undefined|Infinity/, `${id} composer at ${t}`);
+    }
+    for (const mode of ['default', 'tv', 'manga', 'dream']) {
+      const svg = adapters.renderFrame(id, { mode, hero: 0.5, tvState: 'acting', snapProgress: 0.4 });
+      assert.match(svg, /^<svg[\s\S]*<\/svg>$/, `${id} ${mode}`);
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, `${id} ${mode}`);
+    }
+  }
+});
+
+test('L0 verb game catalog does not reference loop-only actions', () => {
+  const catalog = require('../../Game/catalog.js');
+  for (const item of catalog.ACTIVE_VERBS) assert.ok(!item.id.endsWith('-loop'), item.id);
+  for (const item of catalog.VOCABULARY) assert.ok(!item.id.endsWith('-loop'), item.id);
 });
 
 
@@ -223,7 +319,7 @@ function assertISpyVmReady(htmlName) {
     return { missing, rendered, bytes, version: LV.ACTION_PACK_VERSION, profile: LV.adapterProfile && LV.adapterProfile.id };
   })()`, context);
   assert.equal(result.missing.length, 0, result.missing.join(','));
-  assert.equal(result.rendered, 39);
+  assert.equal(result.rendered, 59);
   assert.ok(result.bytes > 100000);
   assert.equal(result.version, '1.0.0');
   assert.equal(result.profile, 'i-spy');

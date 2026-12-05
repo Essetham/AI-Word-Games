@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>节奏动作地狱</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css?v=31">
+  <link rel="stylesheet" href="styles.css?v=33">
   <script defer src="../../shared/motion/tween.js"></script>
   <script defer src="../../shared/motion/rig.js"></script>
   <script defer src="../../shared/actions/worldModels.js"></script>
@@ -24,9 +24,9 @@
   <script defer src="keyposes.js?v=28"></script>
   <script defer src="scenes.js?v=28"></script>
   <script defer src="animation.js?v=28"></script>
-  <script defer src="audio.js?v=28"></script>
+  <script defer src="audio.js?v=30"></script>
   <script defer src="animals.js?v=28"></script>
-  <script defer src="game.js?v=32"></script>
+  <script defer src="game.js?v=36"></script>
 </head>
 <body>
   <main class="theatre" aria-label="Verb Game">
@@ -160,6 +160,7 @@
         <div id="ch-best-pill" class="best-pill"><span id="ch-best-label">👑 最高</span> <span id="ch-best-val">0</span></div>
       </div>
       <div class="stage-hud">
+        <div id="fever-charge" class="fever-charge" hidden><span class="fever-charge-icon">🔥</span><span class="fever-charge-bar"><span id="fever-charge-fill" class="fever-charge-fill"></span></span></div>
         <div id="beat-dots" class="beat-dots" aria-hidden="true"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span></div>
         <div id="combo" class="combo" hidden></div>
       </div>

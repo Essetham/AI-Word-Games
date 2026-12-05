@@ -591,6 +591,56 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   background: radial-gradient(ellipse 62% 74% at 50% 55%, #ffe9a8 0%, #ffd97744 55%, #fff3d400 80%);
 }
 
+/* fever charge meter */
+.fever-charge {
+  display: flex; align-items: center; gap: .35cqw;
+  padding: .2cqw .55cqw; border: .18cqw solid var(--ink); border-radius: .8cqw;
+  background: #fff9ee; box-shadow: 0 .16cqw 0 var(--ink);
+}
+.fever-charge[hidden] { display: none; }
+.fever-charge-icon { font-size: 1.05cqw; line-height: 1; }
+.fever-charge-bar { width: 5cqw; height: .55cqw; border-radius: .3cqw; background: #e8dcc8; overflow: hidden; }
+.fever-charge-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--coral)); transition: width .18s linear; }
+.fever-charge.is-ready { background: var(--gold); animation: urgent-pulse .7s ease-in-out infinite; }
+
+/* score pop: prominent gain number at stage center */
+.score-pop {
+  position: absolute; left: 50%; top: 42%;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: .15cqw;
+  pointer-events: none; z-index: 6; white-space: nowrap;
+  animation: score-pop 1.05s cubic-bezier(.2,1.6,.4,1) forwards;
+}
+.score-pop-val {
+  font-size: 4.8cqw; font-weight: 900; line-height: 1;
+  color: var(--gold);
+  -webkit-text-stroke: .24cqw var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 .4cqw 0 var(--ink), 0 0 1.6cqw #f5b324aa;
+}
+.score-pop-sub {
+  padding: .12cqw .55cqw; border: .18cqw solid var(--ink); border-radius: .7cqw;
+  background: #fff9ee; font-size: 1.05cqw; font-weight: 900; color: var(--ink);
+  box-shadow: 0 .18cqw 0 var(--ink);
+}
+.score-pop.is-fever .score-pop-val {
+  color: #fff;
+  -webkit-text-stroke: .24cqw var(--coral);
+  text-shadow: 0 .4cqw 0 var(--ink), 0 0 2cqw #ef6247;
+}
+.score-pop.is-fever .score-pop-sub { background: var(--coral); color: #fff; }
+.score-pop.is-bonus .score-pop-val { color: var(--mint); -webkit-text-stroke: .24cqw var(--ink); }
+@keyframes score-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(-7deg); }
+  16% { opacity: 1; transform: translate(-50%, -56%) scale(1.3) rotate(3deg); }
+  32% { transform: translate(-50%, -58%) scale(1) rotate(0); }
+  72% { opacity: 1; transform: translate(-50%, -64%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -82%) scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-pop { animation-duration: .6s; }
+}
+
 </style>
 </head>
 <body>
@@ -725,6 +775,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         <div id="ch-best-pill" class="best-pill"><span id="ch-best-label">👑 最高</span> <span id="ch-best-val">0</span></div>
       </div>
       <div class="stage-hud">
+        <div id="fever-charge" class="fever-charge" hidden><span class="fever-charge-icon">🔥</span><span class="fever-charge-bar"><span id="fever-charge-fill" class="fever-charge-fill"></span></span></div>
         <div id="beat-dots" class="beat-dots" aria-hidden="true"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span></div>
         <div id="combo" class="combo" hidden></div>
       </div>
@@ -1261,6 +1312,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   const SMILE = { mood: 1, eyes: 'open', mouth: 'auto' };
   const WORRY = { mood: 0, eyes: 'squint', mouth: 'auto' };
   const verb = (cloud, prepare, success, keys) => ({ cloud, prepare, success, keys });
+  const loopVerb = (baseId, cloud, prepare, success, keys) => ({ cloud, prepare, success, keys, loop: true, loopOf: baseId });
   const FRIEND_WAVE = pose({ ground: true, x: 250, yaw: 60, A: { left: [-14, -22], right: [150, 170] } });
   const FRIEND_WAVE_RIGHT = pose({ ground: true, x: 710, yaw: -60, A: { left: [-150, -170], right: [14, 22] } });
   const FRIEND_BECKON = pose({ ground: true, x: 250, yaw: 60, A: { left: [-14, -22], right: [55, 165, 'palm'] } });
@@ -1499,7 +1551,179 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       K('car-far', '小车远远冲出去，主角举拳欢呼目送', 0.90, build({ ground: true, x: 490, yaw: 45, lean: 8, head: { yaw: 20 }, face: { mood: 1, eyes: 'open', mouth: 'open' }, A: { right: [0, 0, 'fist'] } }, { rightHand: ['head', 100, -86] }), { props: { panel: true, button: 'up', car: 'driving', carX: 1110 }, fx: [{ type: 'smoke', x: 960, y: 615 }, { type: 'smoke', x: 910, y: 600, s: 0.7 }, { type: 'speed', x: 980, y: 648 }, { type: 'speed', x: 940, y: 625, s: 0.8 }] })
     ])
   };
-  const api = { KEYFRAMES, pose, build, absArm, absLeg, broom, swingGeometry, shovel, doorPanel, DOOR, SWING, BIKE, pedal, ACTION_PACK_VERSION };
+
+  const copyLoopKey = (key, id, t, ease = 'linear', props = null) => ({
+    ...key,
+    id,
+    t,
+    ease,
+    pose: {
+      ...key.pose,
+      head: { ...key.pose.head },
+      face: { ...key.pose.face, mood: 1 },
+      layer: { ...key.pose.layer },
+      targets: { ...key.pose.targets },
+      arms: { left: { ...key.pose.arms.left }, right: { ...key.pose.arms.right } },
+      legs: { left: { ...key.pose.legs.left }, right: { ...key.pose.legs.right } }
+    },
+    props: { ...(key.props || {}), ...(props || {}) },
+    fx: (key.fx || []).map(f => ({ ...f }))
+  });
+  const loopCycle = entries => entries.map(([key, id, props], i, list) => copyLoopKey(key, id, i / (list.length - 1), 'linear', props));
+  const baseKeys = id => KEYFRAMES[id].keys;
+  const rollTuck = r => pose({
+    x: 630, y: 540, yaw: 90, rotation: r,
+    A: { left: [75 + r, 110 + r], right: [70 + r, 105 + r] },
+    G: { left: [85 + r, -35 + r], right: [80 + r, -35 + r] },
+    face: { mood: 1, eyes: 'closed', mouth: 'auto' }
+  });
+  const rideCrank = deg => build(
+    { x: BIKE.seat.x, y: BIKE.seat.y - 18, yaw: 90, lean: 25, G: { left: [40, -20], right: [40, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'open' } },
+    { leftHand: { x: BIKE.grip.x, y: BIKE.grip.y }, rightHand: { x: BIKE.grip.x - 6, y: BIKE.grip.y + 2 }, leftFoot: pedal(deg, 1), rightFoot: pedal(deg, -1) }
+  );
+  const rideFx = [{ type: 'speed', x: 320, y: 560 }, { type: 'speed', x: 306, y: 604, s: 0.8 }];
+  Object.assign(KEYFRAMES, {
+    'look-loop': loopVerb('look', { x: 260, y: 90, w: 680, h: 520 }, 0, 2, timed([
+      K('visor-center', '手掌搭眉，踮脚远望', 0, build({ ground: 664, x: 400, yaw: 45, lean: 6, head: { yaw: 30 }, A: { left: [-12, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 16, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('scan-right', '落脚向右侧扫视', 0, build({ ground: true, x: 400, yaw: 45, lean: 10, head: { yaw: 42 }, A: { left: [-16, -24] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 18, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('tiptoe-far', '再次踮脚极力远望', 0, build({ ground: 664, x: 400, yaw: 45, lean: 7, head: { yaw: 32 }, A: { left: [-12, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 16, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('scan-left', '回落并转向左侧扫视', 0, build({ ground: true, x: 400, yaw: 45, lean: 2, head: { yaw: 18 }, A: { left: [-10, -18] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 18, -14] }), { props: { tree: true, bird: 'sit', sight: true } }),
+      K('visor-return', '回到中央继续远望', 0, build({ ground: 664, x: 400, yaw: 45, lean: 6, head: { yaw: 30 }, A: { left: [-12, -20] }, face: { mood: 1, eyes: 'squint', mouth: 'auto' } }, { rightHand: ['head', 16, -14] }), { props: { tree: true, bird: 'sit', sight: true } })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'watch-loop': loopVerb('watch', { x: 330, y: 250, w: 600, h: 420 }, 0, 1, loopCycle([
+      [baseKeys('watch')[2], 'settle-back'],
+      [baseKeys('watch')[3], 'lean-in-tv'],
+      [baseKeys('watch')[2], 'settle-back-return']
+    ])),
+    'listen-loop': loopVerb('listen', { x: 320, y: 230, w: 580, h: 440 }, 0, 2, timed([
+      K('cup-ear-center', '罩住耳朵听收音机', 0, build({ ground: true, x: 460, yaw: 15, head: { tilt: 14 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-14, -22], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 620, y: 442, a: -10, s: 0.8 }, { type: 'note', x: 572, y: 396, a: 14, s: 0.75 }] }),
+      K('sway-right-note', '身体随音符向右摇摆', 0, build({ ground: true, x: 460, yaw: 15, lean: 5, head: { tilt: 21 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-22, -34], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 610, y: 432, a: 12, s: 0.82 }, { type: 'note', x: 562, y: 382, a: -10, s: 0.75 }] }),
+      K('cup-ear-mid', '回正中，头轻轻点拍', 0, build({ ground: true, x: 460, yaw: 15, head: { tilt: 14 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-14, -22], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 620, y: 442, a: -10, s: 0.8 }, { type: 'note', x: 572, y: 396, a: 14, s: 0.75 }] }),
+      K('sway-left-note', '身体随音符向左摇摆', 0, build({ ground: true, x: 460, yaw: 15, lean: -5, head: { tilt: 8 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-8, -16], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 626, y: 438, a: -14, s: 0.8 }, { type: 'note', x: 578, y: 390, a: 10, s: 0.75 }] }),
+      K('cup-ear-return', '回到罩耳倾听姿势', 0, build({ ground: true, x: 460, yaw: 15, head: { tilt: 14 }, face: { mood: 1, eyes: 'closed', mouth: 'auto' }, A: { left: [-14, -22], right: [120, -100, 'cup'] } }, { rightHand: ['head', 27, 2] }), { props: { radio: 'on', table: true, arcs: true }, fx: [{ type: 'note', x: 620, y: 442, a: -10, s: 0.8 }, { type: 'note', x: 572, y: 396, a: 14, s: 0.75 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'sing-loop': loopVerb('sing', { x: 300, y: 90, w: 620, h: 500 }, 0, 2, timed([
+      K('belt-center', '麦克风近嘴，放声歌唱', 0, build({ ground: true, x: 420, yaw: 45, lean: -6, head: { tilt: -10, yaw: 20 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-110, -112] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 640, y: 300 }, { type: 'note', x: 690, y: 240, a: 15 }] }),
+      K('sway-right-sing', '向右摇摆继续唱', 0, build({ ground: true, x: 420, yaw: 45, lean: 7, head: { tilt: 10, yaw: 10 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-150, -160] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 650, y: 280, a: 10 }, { type: 'note', x: 710, y: 220, a: -10, s: 0.8 }] }),
+      K('belt-high', '仰头高歌，音符飞出', 0, build({ ground: true, x: 420, yaw: 45, lean: -8, head: { tilt: -14, yaw: 20 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-100, -100] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 640, y: 300 }, { type: 'note', x: 690, y: 240, a: 15 }, { type: 'note', x: 730, y: 320, a: -10 }] }),
+      K('sway-left-sing', '向左摇摆继续唱', 0, build({ ground: true, x: 420, yaw: 45, lean: -12, head: { tilt: 8, yaw: 12 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-150, -160] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 650, y: 280, a: 10 }, { type: 'note', x: 710, y: 220, a: -10, s: 0.8 }] }),
+      K('belt-return', '回到中央放声歌唱', 0, build({ ground: true, x: 420, yaw: 45, lean: -6, head: { tilt: -10, yaw: 20 }, face: { mood: 1, eyes: 'closed', mouth: 'open' }, A: { left: [-110, -112] } }, { rightHand: ['head', 30, 14] }), { props: { mic: 'mouth' }, fx: [{ type: 'note', x: 640, y: 300 }, { type: 'note', x: 690, y: 240, a: 15 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'play-loop': loopVerb('play', { x: 470, y: 180, w: 420, h: 420 }, 0, 2, loopCycle([
+      [baseKeys('play')[2], 'back-high'],
+      [baseKeys('play')[1], 'swing-center-back'],
+      [baseKeys('play')[3], 'front-high'],
+      [baseKeys('play')[1], 'swing-center-forward'],
+      [baseKeys('play')[2], 'back-high-return']
+    ])),
+    'draw-loop': loopVerb('draw', { x: 300, y: 130, w: 600, h: 460 }, 0, 1, loopCycle([
+      [baseKeys('draw')[1], 'stroke-left', { canvas: 2 }],
+      [baseKeys('draw')[2], 'stroke-right', { canvas: 2 }],
+      [baseKeys('draw')[1], 'stroke-left-return', { canvas: 2 }]
+    ])),
+    'eat-loop': loopVerb('eat', { x: 280, y: 180, w: 540, h: 420 }, 0, 2, timed([
+      K('burger-low', '双手拿着汉堡稍放低', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'open', mouth: 'chew' } }, { rightHand: { x: 462, y: 392 }, leftHand: { x: 440, y: 398 } }), { props: { burger: 'bite' } }),
+      K('burger-to-mouth', '把汉堡举向嘴边', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'open', mouth: 'open' } }, { rightHand: { x: 468, y: 384 }, leftHand: { x: 446, y: 390 } }), { props: { burger: 'bite' } }),
+      K('burger-bite', '咬下一口，碎屑掉落', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'open' } }, { rightHand: { x: 466, y: 350 }, leftHand: { x: 444, y: 356 } }), { props: { burger: 'bite' }, fx: [{ type: 'crumb', x: 520, y: 360 }, { type: 'crumb', x: 530, y: 344 }, { type: 'crumb', x: 512, y: 384 }] }),
+      K('burger-chew', '鼓腮咀嚼', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'chew' } }, { rightHand: { x: 462, y: 354 }, leftHand: { x: 440, y: 360 } }), { props: { burger: 'bite' } }),
+      K('burger-low-return', '咽下后稍稍放低汉堡', 0, build({ ground: true, x: 420, yaw: 45, face: { mood: 1, eyes: 'open', mouth: 'chew' } }, { rightHand: { x: 462, y: 392 }, leftHand: { x: 440, y: 398 } }), { props: { burger: 'bite' } })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'drink-loop': loopVerb('drink', { x: 300, y: 130, w: 520, h: 460 }, 0, 2, loopCycle([
+      [baseKeys('drink')[3], 'cup-low', { cup: { tilt: 0, level: 0.7 }, stream: false }],
+      [baseKeys('drink')[1], 'cup-lips', { cup: { tilt: -16, level: 0.7 }, stream: false }],
+      [baseKeys('drink')[2], 'sip-tilt', { cup: { tilt: -58, level: 0.7 }, stream: true }],
+      [baseKeys('drink')[1], 'cup-lips-return', { cup: { tilt: -16, level: 0.7 }, stream: false }],
+      [baseKeys('drink')[3], 'cup-low-return', { cup: { tilt: 0, level: 0.7 }, stream: false }]
+    ])),
+    'sleep-loop': loopVerb('sleep', { x: 180, y: 230, w: 620, h: 360 }, 0, 1, timed([
+      K('breathe-in', '侧卧吸气', 0, rig.pose({ x: 420, y: 538, rotation: -90, arms: { left: rig.arm(40, -70), right: rig.arm(10, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-top', '胸口和头随吸气轻抬', 0, rig.pose({ x: 420, y: 537, rotation: -90, lean: -2, torso: 1.015, arms: { left: rig.arm(42, -70), right: rig.arm(12, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-mid', '缓缓呼气', 0, rig.pose({ x: 420, y: 538, rotation: -90, arms: { left: rig.arm(40, -70), right: rig.arm(10, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-low', '呼气放松下沉', 0, rig.pose({ x: 420, y: 539, rotation: -90, lean: 1, torso: 0.995, arms: { left: rig.arm(38, -70), right: rig.arm(8, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] }),
+      K('breathe-return', '回到睡姿起点', 0, rig.pose({ x: 420, y: 538, rotation: -90, arms: { left: rig.arm(40, -70), right: rig.arm(10, 0) }, legs: { left: rig.leg(8, -12), right: rig.leg(4, -6) }, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }), { props: { bed: true, blanket: 'over', moon: true }, fx: [{ type: 'zzz', x: 260, y: 380 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'wash-loop': loopVerb('wash', { x: 380, y: 230, w: 540, h: 400 }, 0, 2, timed([
+      K('scrub-center', '双手在水流下搓洗', 0, build({ ground: true, x: 520, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 604, y: 498 }, leftHand: { x: 580, y: 500 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 600, y: 470 }, { type: 'bubble', x: 620, y: 455, s: 0.7 }] }),
+      K('scrub-right', '双手向右来回搓洗', 0, build({ ground: true, x: 520, yaw: 45, lean: 3, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 616, y: 492 }, leftHand: { x: 592, y: 494 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 610, y: 466 }, { type: 'bubble', x: 626, y: 450, s: 0.7 }] }),
+      K('scrub-center-again', '回到水流正中', 0, build({ ground: true, x: 520, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 604, y: 498 }, leftHand: { x: 580, y: 500 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 600, y: 470 }, { type: 'bubble', x: 620, y: 455, s: 0.7 }] }),
+      K('scrub-left', '双手向左来回搓洗', 0, build({ ground: true, x: 520, yaw: 45, lean: -3, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 592, y: 504 }, leftHand: { x: 568, y: 506 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 590, y: 474 }, { type: 'bubble', x: 610, y: 458, s: 0.7 }] }),
+      K('scrub-return', '回到水流正中继续搓洗', 0, build({ ground: true, x: 520, yaw: 45, face: { mood: 1, eyes: 'closed', mouth: 'auto' } }, { rightHand: { x: 604, y: 498 }, leftHand: { x: 580, y: 500 } }), { props: { sink: true, faucet: true, water: 'stream', foam: true }, fx: [{ type: 'bubble', x: 600, y: 470 }, { type: 'bubble', x: 620, y: 455, s: 0.7 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'walk-loop': loopVerb('walk', { x: 170, y: 260, w: 560, h: 440 }, 0, 2, timed([
+      K('right-contact', '右脚着地，左臂前摆', 0, pose({ x: 480, y: 504, yaw: 90, lean: 3, A: { left: [30, 55], right: [-25, -5] }, G: { left: [-28, -10, 1, 0.95], right: [25, 12, 1, 0.95] }, face: SMILE })),
+      K('right-passing', '右腿支撑，左膝抬起', 0, pose({ x: 480, y: 496, yaw: 90, lean: 3, A: { left: [4, 16], right: [-4, 12] }, G: { left: [55, -50, 1, 0.95], right: [10, -15, 1, 0.95] }, face: SMILE })),
+      K('left-contact', '左脚着地，右臂前摆', 0, pose({ x: 480, y: 504, yaw: 90, lean: 3, A: { left: [-25, -5], right: [30, 55] }, G: { left: [25, 12, 1, 0.95], right: [-28, -10, 1, 0.95] }, face: SMILE })),
+      K('left-passing', '左腿支撑，右膝抬起', 0, pose({ x: 480, y: 496, yaw: 90, lean: 3, A: { left: [-4, 12], right: [4, 16] }, G: { left: [10, -15, 1, 0.95], right: [55, -50, 1, 0.95] }, face: SMILE })),
+      K('right-contact-return', '右脚再次着地', 0, pose({ x: 480, y: 504, yaw: 90, lean: 3, A: { left: [30, 55], right: [-25, -5] }, G: { left: [-28, -10, 1, 0.95], right: [25, 12, 1, 0.95] }, face: SMILE }))
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'run-loop': loopVerb('run', { x: 260, y: 200, w: 620, h: 440 }, 0, 2, timed([
+      K('right-plant', '右脚触地支撑', 0, pose({ x: 480, y: 500, yaw: 90, lean: 15, A: { left: [55, 135], right: [-55, -120] }, G: { left: [-30, -75], right: [25, 8] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 310, y: 440 }] }),
+      K('right-push', '右脚蹬离，左膝高抬', 0, pose({ x: 480, y: 492, yaw: 90, lean: 15, A: { left: [20, 90], right: [-20, -80] }, G: { left: [55, -15], right: [-25, -35] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 370, y: 440 }, { type: 'dust', x: 470, y: 676, s: 0.8 }] }),
+      K('flight-one', '双脚腾空，左膝前冲', 0, pose({ x: 480, y: 472, yaw: 90, lean: 15, A: { left: [-35, -105], right: [55, 140] }, G: { left: [65, -30], right: [-25, -90] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 430, y: 440 }] }),
+      K('left-plant', '左脚触地支撑', 0, pose({ x: 480, y: 500, yaw: 90, lean: 15, A: { left: [-55, -120], right: [55, 135] }, G: { left: [25, 8], right: [-30, -75] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 310, y: 440 }] }),
+      K('left-push', '左脚蹬离，右膝高抬', 0, pose({ x: 480, y: 492, yaw: 90, lean: 15, A: { left: [-20, -80], right: [20, 90] }, G: { left: [-25, -35], right: [55, -15] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 370, y: 440 }, { type: 'dust', x: 470, y: 676, s: 0.8 }] }),
+      K('flight-two', '双脚腾空，右膝前冲', 0, pose({ x: 480, y: 472, yaw: 90, lean: 15, A: { left: [55, 140], right: [-35, -105] }, G: { left: [-25, -90], right: [65, -30] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 430, y: 440 }] }),
+      K('right-plant-return', '右脚再次触地', 0, pose({ x: 480, y: 500, yaw: 90, lean: 15, A: { left: [55, 135], right: [-55, -120] }, G: { left: [-30, -75], right: [25, 8] }, face: RUN }), { props: { dust: true }, fx: [{ type: 'speed', x: 310, y: 440 }] })
+    ], [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1], ['linear', 'linear', 'linear', 'linear', 'linear', 'linear'])),
+    'jump-loop': loopVerb('jump', { x: 300, y: 130, w: 540, h: 500 }, 0, 2, [
+      copyLoopKey(baseKeys('jump')[0], 'jump-crouch', 0, 'easeIn'),
+      copyLoopKey(baseKeys('jump')[1], 'jump-push-off', 0.2, 'easeOut'),
+      copyLoopKey(baseKeys('jump')[2], 'jump-apex', 0.45, 'easeIn'),
+      copyLoopKey(baseKeys('jump')[3], 'jump-touchdown', 0.7, 'easeOut'),
+      copyLoopKey(baseKeys('jump')[0], 'jump-crouch-return', 1, 'linear')
+    ]),
+    'fly-loop': loopVerb('fly', { x: 230, y: 110, w: 680, h: 520 }, 0, 2, timed([
+      K('fly-level', '水平飞行', 0, rig.pose({ x: 480, y: 330, rotation: 88, arms: { left: rig.arm(170, 0), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-10, 0), right: rig.leg(10, 0) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 330 }, { type: 'speed', x: 350, y: 380, s: 0.8 }] }),
+      K('fly-rise', '轻轻上浮，四肢微摆', 0, rig.pose({ x: 480, y: 314, rotation: 88, arms: { left: rig.arm(164, 4), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-14, 2), right: rig.leg(8, -2) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 314 }, { type: 'speed', x: 350, y: 364, s: 0.8 }] }),
+      K('fly-level-mid', '回到平飞高度', 0, rig.pose({ x: 480, y: 330, rotation: 88, arms: { left: rig.arm(170, 0), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-10, 0), right: rig.leg(10, 0) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 330 }, { type: 'speed', x: 350, y: 380, s: 0.8 }] }),
+      K('fly-dip', '轻轻下沉，四肢反向微摆', 0, rig.pose({ x: 480, y: 344, rotation: 88, arms: { left: rig.arm(176, -4), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-6, -2), right: rig.leg(12, 2) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 344 }, { type: 'speed', x: 350, y: 394, s: 0.8 }] }),
+      K('fly-return', '回到平飞起点', 0, rig.pose({ x: 480, y: 330, rotation: 88, arms: { left: rig.arm(170, 0), right: rig.arm(175, 0, 'fist') }, legs: { left: rig.leg(-10, 0), right: rig.leg(10, 0) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { cape: 'flow', cloud: true }, fx: [{ type: 'speed', x: 330, y: 330 }, { type: 'speed', x: 350, y: 380, s: 0.8 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'clean-loop': loopVerb('clean', { x: 300, y: 240, w: 600, h: 460 }, 0, 2, timed([
+      K('broom-back', '扫帚后摆', 0, build({ ground: true, x: 450, yaw: 60, lean: 4, face: SMILE }, broom(496, 430, -22)), { props: { broom: { x: 496, y: 430, a: -22 }, dirt: [{ x: 600, y: 660 }, { x: 640, y: 668 }] } }),
+      K('broom-mid-forward', '扫帚向前扫', 0, build({ ground: true, x: 450, yaw: 60, lean: 8, face: SMILE }, broom(486, 437, 10)), { props: { broom: { x: 486, y: 437, a: 10 }, dirt: [{ x: 620, y: 662 }, { x: 640, y: 668 }] }, fx: [{ type: 'dust', x: 650, y: 660, s: 0.8 }] }),
+      K('broom-front', '扫到前方', 0, build({ ground: true, x: 450, yaw: 60, lean: 12, face: { mood: 1, eyes: 'open', mouth: 'open' } }, broom(480, 444, 30)), { props: { broom: { x: 480, y: 444, a: 30 }, dirt: [{ x: 640, y: 662 }], sheen: true }, fx: [{ type: 'dust', x: 660, y: 660 }] }),
+      K('broom-mid-back', '扫帚拉回', 0, build({ ground: true, x: 450, yaw: 60, lean: 8, face: SMILE }, broom(486, 437, 10)), { props: { broom: { x: 486, y: 437, a: 10 }, dirt: [{ x: 620, y: 662 }, { x: 640, y: 668 }] }, fx: [{ type: 'dust', x: 650, y: 660, s: 0.8 }] }),
+      K('broom-back-return', '回到后摆起点', 0, build({ ground: true, x: 450, yaw: 60, lean: 4, face: SMILE }, broom(496, 430, -22)), { props: { broom: { x: 496, y: 430, a: -22 }, dirt: [{ x: 600, y: 660 }, { x: 640, y: 668 }] } })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'cut-loop': loopVerb('cut', { x: 260, y: 240, w: 600, h: 440 }, 0, 2, timed([
+      K('snip-open-start', '剪刀张开起剪', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: SMILE }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 545, y: 435 } }), { props: { paper: 'cut', scissors: 'open' } }),
+      K('snip-half', '剪刀半合前进', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: { mood: 1, eyes: 'open', mouth: 'auto' } }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 570, y: 435 } }), { props: { paper: 'cut', scissors: 'half' } }),
+      K('snip-closed', '剪刀合拢剪断', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: SMILE }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 595, y: 435 } }), { props: { paper: 'cut', scissors: 'closed' } }),
+      K('snip-open-reset', '剪刀张开回到下一段', 0, build({ ground: true, x: 470, yaw: 60, lean: 10, face: SMILE }, { rightHand: { x: 575, y: 380 }, leftHand: { x: 545, y: 435 } }), { props: { paper: 'cut', scissors: 'open' } })
+    ], [0, 0.34, 0.67, 1], ['linear', 'linear', 'linear'])),
+    'dig-loop': loopVerb('dig', { x: 300, y: 240, w: 620, h: 460 }, 0, 2, [
+      copyLoopKey(baseKeys('dig')[0], 'dig-shovel-up', 0),
+      copyLoopKey(baseKeys('dig')[1], 'dig-foot-press', 0.25),
+      copyLoopKey(baseKeys('dig')[2], 'dig-lift-soil', 0.55),
+      copyLoopKey(baseKeys('dig')[3], 'dig-toss', 0.8),
+      copyLoopKey(baseKeys('dig')[0], 'dig-shovel-up-return', 1)
+    ]),
+    'ride-loop': loopVerb('ride', { x: 280, y: 270, w: 420, h: 420 }, 0, 2, timed([
+      K('crank-0', '曲柄 0 度', 0, rideCrank(0), { props: { crank: 0, spin: 0 }, fx: rideFx }),
+      K('crank-90', '曲柄 90 度', 0, rideCrank(90), { props: { crank: 90, spin: 90 }, fx: rideFx }),
+      K('crank-180', '曲柄 180 度', 0, rideCrank(180), { props: { crank: 180, spin: 180 }, fx: rideFx }),
+      K('crank-270', '曲柄 270 度', 0, rideCrank(270), { props: { crank: 270, spin: 270 }, fx: rideFx }),
+      K('crank-360', '曲柄 360 度', 0, rideCrank(360), { props: { crank: 360, spin: 360 }, fx: rideFx })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'roll-loop': loopVerb('roll', { x: 320, y: 170, w: 640, h: 510 }, 0, 2, timed([
+      K('roll-0', '团身开始向前滚', 0, rollTuck(0), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-90', '团身翻转四分之一圈', 0, rollTuck(90), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-180', '团身倒转半圈', 0, rollTuck(180), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-270', '团身翻转四分之三圈', 0, rollTuck(270), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] }),
+      K('roll-360', '滚满一圈回到起点', 0, rollTuck(360), { props: { mat: true }, fx: [{ type: 'loop', x: 640, y: 530, s: 1 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear'])),
+    'swim-loop': loopVerb('swim', { x: 240, y: 180, w: 700, h: 480 }, 0, 2, timed([
+      K('right-recovery', '右臂出水，左臂划水', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(-60, -25), right: rig.arm(100, 8) }, legs: { left: rig.leg(12, -8), right: rig.leg(-10, -4) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 540, y: 602 }, { type: 'splash', x: 515, y: 604, s: 0.7 }] }),
+      K('right-pull', '右臂入水下划', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(-25, -45), right: rig.arm(30, -20) }, legs: { left: rig.leg(-10, -4), right: rig.leg(12, -8) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 550, y: 602 }, { type: 'splash', x: 522, y: 604, s: 0.7 }] }),
+      K('left-recovery', '左臂出水，右臂划水', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(100, 8), right: rig.arm(-60, -25) }, legs: { left: rig.leg(12, -8), right: rig.leg(-10, -4) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 540, y: 602 }, { type: 'splash', x: 515, y: 604, s: 0.7 }] }),
+      K('left-pull', '左臂入水下划', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(30, -20), right: rig.arm(-25, -45) }, legs: { left: rig.leg(-10, -4), right: rig.leg(12, -8) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 550, y: 602 }, { type: 'splash', x: 522, y: 604, s: 0.7 }] }),
+      K('right-recovery-return', '右臂再次出水', 0, rig.pose({ x: 680, y: 618, yaw: -90, rotation: 84, arms: { left: rig.arm(-60, -25), right: rig.arm(100, 8) }, legs: { left: rig.leg(12, -8), right: rig.leg(-10, -4) }, face: { mood: 1, eyes: 'open', mouth: 'open' } }), { props: { pool: true, goggles: true }, fx: [{ type: 'splash', x: 540, y: 602 }, { type: 'splash', x: 515, y: 604, s: 0.7 }] })
+    ], [0, 0.25, 0.5, 0.75, 1], ['linear', 'linear', 'linear', 'linear']))
+  });
+  const LOOP_ACTIONS = Object.fromEntries(Object.entries(KEYFRAMES).filter(([, action]) => action.loop).map(([id, action]) => [action.loopOf, id]));
+
+  const api = { KEYFRAMES, LOOP_ACTIONS, pose, build, absArm, absLeg, broom, swingGeometry, shovel, doorPanel, DOOR, SWING, BIKE, pedal, ACTION_PACK_VERSION };
   if (isNode) module.exports = api;
   else {
     const repo = root.ActionRepo = root.ActionRepo || {};
@@ -2561,7 +2785,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     let back = '', front = '';
     do {
         back += bed();
-        if (p.sun) back += id === 'sleep' ? P('M832 390 a46 46 0 1 0 0 92 a34 34 0 1 1 0 -92Z', '#fff3b0', INK, 4) : R(760, 360, 140, 150, '#dff3ff', INK, 5, 4) + C(830, 430, 34, '#ffd55f', INK, 3);
+        if (p.sun) back += (id === 'sleep' || id === 'sleep-loop') ? P('M832 390 a46 46 0 1 0 0 92 a34 34 0 1 1 0 -92Z', '#fff3b0', INK, 4) : R(760, 360, 140, 150, '#dff3ff', INK, 5, 4) + C(830, 430, 34, '#ffd55f', INK, 3);
         if (p.clock) back += R(728, 500, 46, 46, '#fff8e8', INK, 4, 6) + C(751, 523, 15, '#fff', INK, 3) + P('M751 523 V512 M751 523 l8 4', 'none', INK, 3);
         if (p.clock === 'ring') back += P('M700 470 q-16 -12 -4 -28 M790 470 q16 -12 4 -28', 'none', '#ef6f56', 5);
         if (p.blanket === 'over') front += dreamQuilt(th || 'hero', 300, 340);
@@ -3232,6 +3456,9 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   registerPropRenderer('kick', propRenderer30);
   registerPropRenderer('start', propRenderer31);
   for (const emptyId of ['run', 'thank', 'hug']) registerPropRenderer(emptyId, () => emptyProps());
+  for (const baseId of ['look', 'watch', 'listen', 'sing', 'play', 'draw', 'eat', 'drink', 'sleep', 'wash', 'walk', 'run', 'jump', 'fly', 'clean', 'cut', 'dig', 'ride', 'roll', 'swim']) {
+    registerPropRenderer(`${baseId}-loop`, getPropRenderer(baseId));
+  }
 
   const api = {
     resolveAnchor, STAGING_CUES, stageProps,
@@ -3311,6 +3538,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     return {
       id,
       rev: 1,
+      ...(v.loop ? { loop: true, loopOf: v.loopOf } : {}),
       requires: {
         views: sorted(views),
         contacts: sorted(contacts),
@@ -5238,10 +5466,14 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   'use strict';
   const STORAGE_KEY = 'l0-verb-sound-v1';
   let ctx = null;
+  let master = null;
+  let reverb = null;
+  let noiseCache = null;
+  let vocalBusNode = null;
   function loadPref() {
     try {
       const raw = root.localStorage && root.localStorage.getItem(STORAGE_KEY);
-      return raw === null ? true : raw === 'true';
+      return raw == null ? true : raw === 'true';
     } catch (_) { return true; }
   }
   let enabled = loadPref();
@@ -5269,22 +5501,131 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     try { if (audio.state === 'suspended') audio.resume(); } catch (_) {}
     return audio;
   }
+  function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function masterBus(audio) {
+    if (master && master.audio === audio) return master;
+    const input = audio.createGain();
+    input.gain.value = 0.9;
+    const comp = audio.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.knee.value = 12;
+    comp.ratio.value = 3.5;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.22;
+    input.connect(comp);
+    comp.connect(audio.destination);
+    master = { audio, input, comp };
+    return master;
+  }
+  function makeImpulse(audio, seconds, decay) {
+    const len = Math.max(1, Math.floor(audio.sampleRate * seconds));
+    const buffer = audio.createBuffer(2, len, audio.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (1 - Math.exp(-i / (audio.sampleRate * 0.012)));
+      }
+    }
+    return buffer;
+  }
+  function reverbSend(audio) {
+    if (reverb && reverb.audio === audio) return reverb;
+    const convolver = audio.createConvolver();
+    convolver.buffer = makeImpulse(audio, 1.6, 2.8);
+    const wet = audio.createGain();
+    wet.gain.value = 0.22;
+    const send = audio.createGain();
+    send.gain.value = 1;
+    send.connect(convolver);
+    convolver.connect(wet);
+    wet.connect(masterBus(audio).input);
+    reverb = { audio, send };
+    return reverb;
+  }
+  function vocalBus(audio) {
+    if (vocalBusNode && vocalBusNode.audio === audio) return vocalBusNode;
+    const input = audio.createGain();
+    input.gain.value = 3;
+    const eq = audio.createBiquadFilter();
+    eq.type = 'peaking';
+    eq.frequency.value = 1050;
+    eq.Q.value = 0.9;
+    eq.gain.value = 6;
+    input.connect(eq);
+    eq.connect(masterBus(audio).input);
+    vocalBusNode = { audio, input };
+    return vocalBusNode;
+  }
+  function connectOutput(audio, node, opts, target) {
+    let out = node;
+    if (opts.pan && audio.createStereoPanner) {
+      const panner = audio.createStereoPanner();
+      panner.pan.value = clampNum(opts.pan, -1, 1);
+      out.connect(panner);
+      out = panner;
+    }
+    out.connect(target || masterBus(audio).input);
+    if (opts.send) {
+      const send = audio.createGain();
+      send.gain.value = clampNum(opts.send, 0, 1);
+      out.connect(send);
+      send.connect(reverbSend(audio).send);
+    }
+  }
   function tone(opts) {
     if (!enabled) return;
     const audio = live();
     if (!audio) return;
     try {
       const t0 = audio.currentTime + (opts.at || 0);
-      const osc = audio.createOscillator(), gain = audio.createGain();
+      const dur = Math.max(0.02, opts.dur || 0.1);
+      const peak = Math.max(0.0002, opts.gain || 0.06);
+      const osc = audio.createOscillator();
+      let head = osc;
       osc.type = opts.type || 'triangle';
       osc.frequency.setValueAtTime(opts.from, t0);
-      if (opts.to && opts.to !== opts.from) osc.frequency.exponentialRampToValueAtTime(opts.to, t0 + (opts.glide || opts.dur));
+      if (opts.to && opts.to !== opts.from) osc.frequency.exponentialRampToValueAtTime(opts.to, t0 + (opts.glide || dur));
+      if (opts.detune) osc.detune.setValueAtTime(opts.detune, t0);
+      if (opts.filter) {
+        const filter = audio.createBiquadFilter();
+        filter.type = opts.filter.type || 'lowpass';
+        filter.frequency.setValueAtTime(opts.filter.frequency || 2200, t0);
+        filter.Q.value = opts.filter.Q === undefined ? 0.8 : opts.filter.Q;
+        osc.connect(filter);
+        head = filter;
+      }
+      const gain = audio.createGain();
+      const attack = Math.min(Math.max(opts.attack || 0.008, 0.001), dur * 0.9);
+      const hold = Math.min(dur * 0.95, Math.max(attack, opts.hold === undefined ? attack : opts.hold));
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(opts.gain || 0.06, t0 + (opts.attack || 0.008));
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.dur);
-      osc.connect(gain); gain.connect(audio.destination);
-      osc.start(t0); osc.stop(t0 + opts.dur + 0.02);
+      gain.gain.exponentialRampToValueAtTime(peak, t0 + attack);
+      if (hold > attack) gain.gain.setValueAtTime(peak, t0 + hold);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      head.connect(gain);
+      connectOutput(audio, gain, opts);
+      if (opts.vibrato) {
+        const lfo = audio.createOscillator();
+        const depth = audio.createGain();
+        lfo.frequency.value = opts.vibrato.rate || 5.2;
+        depth.gain.value = opts.vibrato.depth || 5;
+        lfo.connect(depth);
+        depth.connect(osc.detune);
+        lfo.start(t0);
+        lfo.stop(t0 + dur + 0.02);
+      }
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
     } catch (_) {}
+  }
+  function noiseBuffer(audio) {
+    if (noiseCache && noiseCache.audio === audio) return noiseCache.buffer;
+    const len = Math.max(1, Math.floor(audio.sampleRate));
+    const buffer = audio.createBuffer(1, len, audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    noiseCache = { audio, buffer };
+    return buffer;
   }
   function noiseBurst(opts) {
     if (!enabled) return;
@@ -5292,21 +5633,27 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     if (!audio) return;
     try {
       const t0 = audio.currentTime + (opts.at || 0);
-      const len = Math.max(1, Math.floor(audio.sampleRate * opts.dur));
-      const buffer = audio.createBuffer(1, len, audio.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const src = audio.createBufferSource(); src.buffer = buffer;
+      const dur = Math.max(0.01, opts.dur || 0.08);
+      const peak = Math.max(0.0002, opts.gain || 0.05);
+      const src = audio.createBufferSource();
+      src.buffer = noiseBuffer(audio);
+      src.loop = true;
       const filter = audio.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = opts.filterType || 'bandpass';
       filter.frequency.setValueAtTime(opts.from || 400, t0);
-      filter.frequency.exponentialRampToValueAtTime(opts.to || 2400, t0 + opts.dur);
-      filter.Q.value = 1.2;
+      if (opts.to && opts.to !== opts.from) filter.frequency.exponentialRampToValueAtTime(opts.to, t0 + dur);
+      filter.Q.value = opts.q === undefined ? 1.2 : opts.q;
       const gain = audio.createGain();
-      gain.gain.setValueAtTime(opts.gain || 0.05, t0);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.dur);
-      src.connect(filter); filter.connect(gain); gain.connect(audio.destination);
-      src.start(t0); src.stop(t0 + opts.dur + 0.02);
+      const attack = Math.min(Math.max(opts.attack || 0.004, 0.001), dur * 0.5);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(peak, t0 + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      connectOutput(audio, gain, opts);
+      const offset = Math.random() * Math.max(0, 0.9 - dur);
+      src.start(t0, offset, dur + 0.02);
+      src.stop(t0 + dur + 0.02);
     } catch (_) {}
   }
   function tap() {
@@ -5380,7 +5727,6 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   }
 
   // ---------- 4/4 beat clock + synth BGM ----------
-  function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
   let bpm = 120;
   const perfSec = () => (root.performance && root.performance.now ? root.performance.now() : Date.now()) / 1000;
   function clockSource() {
@@ -5428,43 +5774,291 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   }
   function beatsToMs(beats) { return beats * (60000 / bpm); }
 
-  // BGM scheduler
-  let bgmOn = false, bgmTimer = null, bgmNextBeat = 0;
-  const BAR_CHORDS = [
-    [130.81, 196.0],   // C
-    [174.61, 220.0],   // F
-    [196.0, 246.94],   // G
-    [130.81, 196.0]    // C
+  const CHORDS = [
+    { name: 'C', bass: 130.81, fifth: 196.00, notes: [261.63, 329.63, 392.00], color: 523.25 },
+    { name: 'G', bass: 196.00, fifth: 293.66, notes: [246.94, 293.66, 392.00], color: 493.88 },
+    { name: 'Am', bass: 110.00, fifth: 164.81, notes: [220.00, 261.63, 329.63], color: 440.00 },
+    { name: 'F', bass: 174.61, fifth: 261.63, notes: [261.63, 349.23, 440.00], color: 523.25 },
+    { name: 'C', bass: 130.81, fifth: 196.00, notes: [261.63, 329.63, 392.00], color: 523.25 },
+    { name: 'G', bass: 196.00, fifth: 293.66, notes: [246.94, 293.66, 392.00], color: 493.88 },
+    { name: 'F', bass: 174.61, fifth: 261.63, notes: [261.63, 349.23, 440.00], color: 523.25 },
+    { name: 'G7', bass: 196.00, fifth: 293.66, notes: [246.94, 293.66, 349.23], color: 392.00 }
   ];
-  function scheduleBeatNote(beatIdx, audioTime) {
-    if (!enabled) return;
-    const posInBar = ((beatIdx % 4) + 4) % 4;
-    const bar = Math.floor(beatIdx / 4) % 4;
-    const at = Math.max(0, audioTime - (ctx ? ctx.currentTime : 0));
-    // kick on 0 & 2 (+ syncopated 3.5 ghost), clap on 1 & 3, hats on eighths
-    if (posInBar === 0 || posInBar === 2) {
-      tone({ from: 150, to: 48, dur: 0.1, gain: 0.1, type: 'sine', at, glide: 0.1 });
+  function chordAt(bar) { return CHORDS[((bar % CHORDS.length) + CHORDS.length) % CHORDS.length]; }
+  const MELODY = [
+    [[0, 659.25, 0.7], [1.5, 783.99, 0.45], [2, 659.25, 0.55], [3, 587.33, 0.45]],
+    [[0, 587.33, 0.7], [1, 493.88, 0.45], [2, 392.00, 0.75], [3.5, 493.88, 0.35]],
+    [[0, 523.25, 0.7], [1, 659.25, 0.45], [2, 440.00, 0.7], [3, 523.25, 0.45]],
+    [[0, 440.00, 0.7], [1.5, 523.25, 0.45], [2, 698.46, 0.7], [3, 659.25, 0.45]],
+    [[0, 392.00, 0.6], [1, 523.25, 0.45], [2, 659.25, 0.6], [3, 783.99, 0.6]],
+    [[0, 698.46, 0.6], [1, 587.33, 0.45], [2, 493.88, 0.6], [3, 587.33, 0.45]],
+    [[0, 659.25, 0.6], [1, 523.25, 0.45], [2, 440.00, 0.6], [3, 523.25, 0.45]],
+    [[0, 587.33, 0.6], [1, 493.88, 0.45], [2, 392.00, 0.8]]
+  ];
+  const VOWELS = {
+    ah: { f1: 800, f2: 1150, f3: 2900, q1: 5, q2: 6, q3: 7 },
+    ooh: { f1: 320, f2: 800, f3: 2400, q1: 6, q2: 7, q3: 8 },
+    oh: { f1: 500, f2: 1000, f3: 2600, q1: 6, q2: 7, q3: 8 },
+    eh: { f1: 550, f2: 1800, f3: 2500, q1: 5, q2: 6, q3: 7 },
+    da: { f1: 400, f2: 1600, f3: 2600, q1: 5, q2: 6, q3: 7 }
+  };
+
+  function buildBeatPlan(beatIdx, fever) {
+    const pos = ((beatIdx % 4) + 4) % 4;
+    const bar = Math.floor(beatIdx / 4);
+    const barPos = ((bar % CHORDS.length) + CHORDS.length) % CHORDS.length;
+    const chord = CHORDS[barPos];
+    const events = [];
+    const add = (voice, at, extra) => events.push(Object.assign({ voice, at }, extra));
+
+    if (pos === 0 || pos === 2) add('kick', 0, { gain: 0.1 });
+    if (pos === 2 && barPos % 2 === 0) add('kick', 0.75, { gain: 0.05 });
+    if (pos === 3 && barPos % 2 === 1) add('kick', 0.5, { gain: 0.045 });
+    if (fever) {
+      if (pos === 1) add('kick', 0.5, { gain: 0.055 });
+      if (pos === 3) add('kick', 0.75, { gain: 0.05 });
     }
-    if (posInBar === 1 || posInBar === 3) {
-      noiseBurst({ from: 1200, to: 2400, dur: 0.07, gain: 0.05, at });
+    if (pos === 1 || pos === 3) add('snare', 0, { gain: 0.05 });
+    if (fever && pos === 2) add('snare', 0.75, { gain: 0.025 });
+
+    const hatStep = fever ? 0.25 : 0.5;
+    for (let o = 0; o < 1; o += hatStep) {
+      add(fever ? 'shaker' : 'hat', o, { gain: fever ? (o % 0.5 === 0 ? 0.011 : 0.006) : (o === 0 ? 0.02 : 0.013) });
     }
-    // hats on eighths
-    for (const off of [0, 0.5]) {
-      noiseBurst({ from: 5200, to: 7600, dur: 0.025, gain: off === 0 ? 0.02 : 0.013, at: at + off * (60 / bpm) });
+    if (pos === 3 && barPos % 2 === 1) add('openHat', 0.5, { gain: 0.025 });
+    if (fever) {
+      if (pos === 1 || pos === 3) add('tambourine', 0, { gain: 0.024 });
+      if (pos === 3) add('openHat', 0.75, { gain: 0.018 });
     }
-    // bouncy bass progression C-F-G-C
-    const chord = BAR_CHORDS[bar];
+    if (pos === 0 && barPos % 4 === 0) add('crash', 0, { gain: 0.03 });
+    if (pos === 3 && barPos % 4 === 3) {
+      add('snare', 0.25, { gain: 0.03 });
+      add('snare', 0.5, { gain: 0.035 });
+      add('tom', 0.75, { gain: 0.05 });
+    }
+
     const bassPattern = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
     for (const bp of bassPattern) {
-      if (Math.floor(bp) !== posInBar) continue;
-      const off = (bp - posInBar) * (60 / bpm);
-      const oct = (bp % 2 === 0.5) ? 2 : 1;
-      tone({ from: chord[0] * oct, dur: 0.16, gain: 0.055, type: 'triangle', at: at + off });
+      if (Math.floor(bp) !== pos) continue;
+      let freq;
+      if (bp === 0 || bp === 1 || bp === 2) freq = chord.bass;
+      else if (bp === 0.5 || bp === 2.5) freq = chord.bass * 2;
+      else if (bp === 1.5 || bp === 3) freq = chord.fifth;
+      else freq = chord.bass * 2;
+      add('bass', bp - pos, { freq, dur: fever ? 0.12 : 0.16, gain: fever ? 0.045 : 0.055 });
     }
-    // soft chord pad sparkle on beat 0
-    if (posInBar === 0) {
-      for (const f of chord) {
-        tone({ from: f * 2, dur: 0.5, gain: 0.018, type: 'sine', at });
+    if (fever) {
+      add('bass', 0.25, { freq: chord.bass * 2, dur: 0.09, gain: 0.03 });
+      add('bass', 0.75, { freq: chord.bass, dur: 0.09, gain: 0.03 });
+    }
+
+    const stabs = fever ? [0.5, 1.5, 2.5, 3.5] : [1.5, 2.5, 3.5];
+    for (const s of stabs) {
+      if (Math.floor(s) !== pos) continue;
+      add('epiano', s - pos, { notes: [chord.notes[1], chord.notes[2], chord.color], dur: fever ? 0.22 : 0.28, gain: fever ? 0.019 : 0.018 });
+    }
+
+    const arpBars = fever || [1, 2, 5, 6].indexOf(barPos) >= 0;
+    if (arpBars) {
+      const step = fever ? 0.25 : 0.5;
+      const cycle = [chord.notes[0], chord.notes[1], chord.notes[2], chord.notes[1]];
+      for (let i = 0; i < 1 / step; i++) {
+        const note = cycle[(pos * (fever ? 4 : 2) + i) % cycle.length];
+        add('arp', i * step, { freq: note, dur: fever ? 0.12 : 0.18, gain: fever ? 0.01 : 0.014 });
+      }
+    }
+
+    for (const note of MELODY[barPos]) {
+      if (Math.floor(note[0]) !== pos) continue;
+      add('lead', note[0] - pos, { freq: note[1], dur: note[2], gain: fever ? 0.014 : 0.02 });
+    }
+
+    if (fever) {
+      if (pos === 0) {
+        const voices = [chord.notes[0], chord.notes[1], chord.notes[2], chord.color];
+        const pans = [-0.35, 0.25, -0.1, 0.4];
+        voices.forEach((freq, i) => add('vocal', 0, { freq, vowel: 'ah', dur: 2.6, gain: 0.065, pan: pans[i] }));
+        if (barPos % 4 === 0) add('vocal', 0, { freq: chord.color * 2, vowel: 'ooh', dur: 2.2, gain: 0.032, pan: -0.1 });
+      }
+      if (pos === 2) {
+        [chord.notes[1], chord.notes[2], chord.color].forEach((freq, i) => {
+          add('vocal', 0, { freq, vowel: 'ooh', dur: 1.6, gain: 0.048, pan: [0.3, -0.2, 0.1][i] });
+        });
+      }
+      if (pos === 1 || pos === 3) {
+        add('vocal', 0, { freq: chord.notes[2], vowel: 'eh', dur: 0.16, gain: 0.075, pan: 0.2 });
+        add('vocal', 0.5, { freq: chord.notes[1], vowel: 'da', dur: 0.12, gain: 0.05, pan: -0.2 });
+      }
+    }
+    return events;
+  }
+
+  function kick(at, gain) {
+    tone({ from: 150, to: 48, dur: 0.1, gain: gain || 0.1, type: 'sine', at, glide: 0.1 });
+    noiseBurst({ from: 1800, to: 3200, dur: 0.018, gain: (gain || 0.1) * 0.18, at, filterType: 'highpass', q: 0.7 });
+  }
+  function snare(at, gain) {
+    noiseBurst({ from: 1200, to: 2400, dur: 0.07, gain: gain || 0.05, at });
+    tone({ from: 190, to: 150, dur: 0.05, gain: (gain || 0.05) * 0.55, type: 'triangle', at, glide: 0.05 });
+  }
+  function hat(at, gain) {
+    noiseBurst({ from: 6500, to: 8000, dur: 0.025, gain: gain || 0.018, at, filterType: 'highpass', q: 0.8 });
+  }
+  function openHat(at, gain) {
+    noiseBurst({ from: 5000, to: 7000, dur: 0.16, gain: gain || 0.025, at, filterType: 'highpass', q: 0.7 });
+  }
+  function shaker(at, gain) {
+    noiseBurst({ from: 4500, to: 7500, dur: 0.04, gain: gain || 0.012, at, q: 1.6 });
+  }
+  function tambourine(at, gain) {
+    noiseBurst({ from: 7000, to: 9000, dur: 0.09, gain: gain || 0.028, at, filterType: 'highpass', q: 0.9 });
+    tone({ from: 2400, dur: 0.03, gain: (gain || 0.028) * 0.22, type: 'sine', at });
+  }
+  function crash(at, gain) {
+    noiseBurst({ from: 3200, to: 2200, dur: 0.55, gain: gain || 0.03, at, filterType: 'highpass', q: 0.5 });
+    noiseBurst({ from: 6000, to: 4200, dur: 0.35, gain: (gain || 0.03) * 0.5, at, q: 0.8 });
+  }
+  function tom(at, gain) {
+    tone({ from: 230, to: 120, dur: 0.12, gain: gain || 0.05, type: 'sine', at, glide: 0.12 });
+  }
+  function epiano(freq, at, dur, gain) {
+    tone({ from: freq, dur, gain, type: 'sine', at, attack: 0.005 });
+    tone({ from: freq * 2, dur: dur * 0.62, gain: gain * 0.28, type: 'sine', at, attack: 0.004 });
+    tone({ from: freq * 3, dur: dur * 0.4, gain: gain * 0.1, type: 'triangle', at, attack: 0.004 });
+  }
+  function pluck(freq, at, dur, gain) {
+    tone({ from: freq, dur, gain, type: 'triangle', at, attack: 0.004, filter: { type: 'lowpass', frequency: 2800, Q: 0.8 }, send: 0.16 });
+    tone({ from: freq * 2, dur: dur * 0.55, gain: gain * 0.22, type: 'sine', at, attack: 0.003, send: 0.12 });
+  }
+  function lead(freq, at, dur, gain) {
+    tone({ from: freq, dur, gain, type: 'triangle', at, attack: 0.02, hold: dur * 0.62, vibrato: { rate: 5.4, depth: 4 }, filter: { type: 'lowpass', frequency: 3400, Q: 0.8 }, send: 0.2 });
+  }
+  function vocal(opts) {
+    if (!enabled) return;
+    const audio = live();
+    if (!audio) return;
+    try {
+      const t0 = audio.currentTime + (opts.at || 0);
+      const dur = Math.max(0.08, opts.dur || 0.3);
+      const peak = Math.max(0.0002, opts.gain || 0.02);
+      const vowel = VOWELS[opts.vowel] || VOWELS.ah;
+      const oscA = audio.createOscillator();
+      const oscB = audio.createOscillator();
+      oscA.type = 'sawtooth';
+      oscB.type = 'triangle';
+      oscA.frequency.setValueAtTime(opts.from, t0);
+      oscB.frequency.setValueAtTime(opts.from, t0);
+      oscB.detune.setValueAtTime(9, t0);
+      const body = audio.createBiquadFilter();
+      body.type = 'lowpass';
+      body.frequency.value = 3000;
+      body.Q.value = 0.6;
+      const mix = audio.createGain();
+      mix.gain.value = 0.55;
+      oscA.connect(body);
+      oscB.connect(body);
+      body.connect(mix);
+      const env = audio.createGain();
+      const attack = Math.min(0.18, dur * 0.35);
+      const hold = Math.max(attack, dur * 0.62);
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.exponentialRampToValueAtTime(peak, t0 + attack);
+      env.gain.setValueAtTime(peak, t0 + hold);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      const bands = [
+        [vowel.f1, vowel.q1, 1.0],
+        [vowel.f2, vowel.q2, 0.65],
+        [vowel.f3, vowel.q3, 0.35]
+      ];
+      for (const band of bands) {
+        const filter = audio.createBiquadFilter();
+        const level = audio.createGain();
+        filter.type = 'bandpass';
+        filter.frequency.value = band[0];
+        filter.Q.value = band[1];
+        level.gain.value = band[2];
+        mix.connect(filter);
+        filter.connect(level);
+        level.connect(env);
+      }
+      const dry = audio.createGain();
+      dry.gain.value = 0.12;
+      mix.connect(dry);
+      dry.connect(env);
+      const lfo = audio.createOscillator();
+      const depth = audio.createGain();
+      lfo.frequency.value = 5.2;
+      depth.gain.value = 5;
+      lfo.connect(depth);
+      depth.connect(oscA.detune);
+      depth.connect(oscB.detune);
+      connectOutput(audio, env, { pan: opts.pan, send: 0.42 }, vocalBus(audio).input);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.02);
+      oscA.start(t0);
+      oscB.start(t0);
+      oscA.stop(t0 + dur + 0.02);
+      oscB.stop(t0 + dur + 0.02);
+    } catch (_) {}
+  }
+  function feverSwell() {
+    if (!enabled) return;
+    const audio = live();
+    if (!audio) return;
+    noiseBurst({ from: 300, to: 5200, dur: 0.45, gain: 0.04, q: 1.4, send: 0.2 });
+    [523.25, 783.99].forEach((freq, i) => {
+      tone({ from: freq, to: freq * 2, dur: 0.5, gain: 0.026, type: 'triangle', at: i * 0.03, glide: 0.5, filter: { type: 'lowpass', frequency: 2400, Q: 1 }, send: 0.4, pan: (i - 1) * 0.3 });
+    });
+    const chord = chordAt(Math.floor(getBeat() / 4));
+    chord.notes.forEach((freq, i) => {
+      vocal({ from: freq, vowel: 'ah', dur: 0.55, gain: 0.06, at: i * 0.02, pan: (i - 1) * 0.3 });
+    });
+    crash(0.02, 0.035);
+  }
+  function feverTail() {
+    if (!enabled) return;
+    const audio = live();
+    if (!audio) return;
+    [783.99, 523.25, 392.00].forEach((freq, i) => {
+      vocal({ from: freq, vowel: 'ooh', dur: 0.5, gain: 0.03, at: i * 0.08, pan: (i - 1) * 0.3 });
+    });
+    noiseBurst({ from: 2400, to: 600, dur: 0.5, gain: 0.02, q: 1.2, send: 0.2 });
+  }
+
+  let bgmOn = false, bgmTimer = null, bgmNextBeat = 0, feverOn = false;
+  function setFever(active) {
+    const next = Boolean(active);
+    if (next === feverOn) return feverOn;
+    feverOn = next;
+    if (next) feverSwell();
+    return feverOn;
+  }
+  function isFever() { return feverOn; }
+  function scheduleBeatNote(beatIdx, audioTime) {
+    if (!enabled) return;
+    const audio = live();
+    if (!audio) return;
+    const spb = 60 / bpm;
+    const at0 = Math.max(0, audioTime - audio.currentTime);
+    const events = buildBeatPlan(beatIdx, feverOn);
+    for (const event of events) {
+      const at = at0 + (event.at || 0) * spb;
+      const dur = (event.dur || 0.2) * spb;
+      switch (event.voice) {
+        case 'kick': kick(at, event.gain); break;
+        case 'snare': snare(at, event.gain); break;
+        case 'hat': hat(at, event.gain); break;
+        case 'openHat': openHat(at, event.gain); break;
+        case 'shaker': shaker(at, event.gain); break;
+        case 'tambourine': tambourine(at, event.gain); break;
+        case 'crash': crash(at, event.gain); break;
+        case 'tom': tom(at, event.gain); break;
+        case 'bass': tone({ from: event.freq, dur, gain: event.gain, type: 'triangle', at, attack: 0.006, send: 0.08 }); break;
+        case 'epiano': event.notes.forEach((freq, i) => epiano(freq, at + i * 0.006, dur, event.gain)); break;
+        case 'arp': pluck(event.freq, at, dur, event.gain); break;
+        case 'lead': lead(event.freq, at, dur, event.gain); break;
+        case 'vocal': vocal({ from: event.freq, vowel: event.vowel, dur, gain: event.gain, at, pan: event.pan }); break;
+        default: break;
       }
     }
   }
@@ -5473,7 +6067,6 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     const curBeat = beatAt(clock);
     const spb = 60 / bpm;
     const horizon = ctx.currentTime + 0.12;
-    // initialize scheduler position
     if (bgmNextBeat < curBeat - 1) bgmNextBeat = Math.ceil(curBeat);
     while (true) {
       const beatTime = clock.time + (bgmNextBeat - clock.beat) * spb;
@@ -5503,7 +6096,8 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     return audio;
   }
   const beat = { getBpm, setBpm, getBeat, getBarBeat, nextGridBeat, nextWholeBeat, beatsToMs, startBgm, stopBgm, isBgmPlaying, unlock };
-  const api = { isEnabled, setEnabled, toggle, tap, wrong, correct, star, whoosh, fanfare, speak, beat, clapper, timeout };
+  const music = { buildBeatPlan, chordAt, CHORDS, MELODY, VOWELS };
+  const api = { isEnabled, setEnabled, toggle, tap, wrong, correct, star, whoosh, fanfare, speak, beat, clapper, timeout, setFever, isFever, feverTail, music };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root.L0VerbGame = root.L0VerbGame || {}, { audio: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -6704,7 +7298,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   function actOf(round) {
     return Math.min(3, Math.floor(round / 13) + 1);
   }
-  const CHALLENGE_DEFAULTS = { type: 'timed', timeSec: 60, count: 8 };
+  const CHALLENGE_DEFAULTS = { type: 'timed', timeSec: 30, count: 8 };
   const TIMED_PRESETS = [30, 60, 'endless'];
   function parseChallengeType(val) {
     return val === 'count' ? 'count' : 'timed';
@@ -6713,7 +7307,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     if (val === 'endless') return 'endless';
     if (Number(val) === 30) return 30;
     if (Number(val) === 60) return 60;
-    return 60;
+    return CHALLENGE_DEFAULTS.timeSec;
   }
   function formatClockSec(ms) {
     const totalSec = Math.floor(Math.max(0, ms) / 1000);
@@ -6724,29 +7318,37 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     return `${Math.max(0, Math.ceil(remainingMs / 1000))}s`;
   }
   const CHALLENGE_BASE_BPM = 96;
+  const CHALLENGE_MAX_BPM = 132;
   const CHALLENGE_BASE_POINTS = 100;
-  const CHALLENGE_MAX_MULT_TENTHS = 20;
+  const CHALLENGE_MAX_MULT_TENTHS = 30;
+  const CHALLENGE_MULT_STEP_TENTHS = 2;
+  const CHALLENGE_MULT_STEP_EVERY = 3;
+  const CHALLENGE_WRONG_MULT_LOSS_TENTHS = 4;
+  const SPEED_BONUS_FAST_MS = 1500;
+  const SPEED_BONUS_GOOD_MS = 2500;
+  const SPEED_BONUS_FAST = 0.5;
+  const SPEED_BONUS_GOOD = 0.25;
   function challengeRecordKey(kind, param) {
     return kind === 'timed' ? `timed:${param}` : `count:${param}`;
   }
-  function applyChallengeCorrect({ streak, multTenths, multProgress }, inFinalThird) {
+  function speedBonusFor(answerMs) {
+    if (!Number.isFinite(answerMs)) return 0;
+    if (answerMs <= SPEED_BONUS_FAST_MS) return SPEED_BONUS_FAST;
+    if (answerMs <= SPEED_BONUS_GOOD_MS) return SPEED_BONUS_GOOD;
+    return 0;
+  }
+  function applyChallengeCorrect({ streak, multTenths, multProgress }, speedBonus = 0) {
     const nextStreak = streak + 1;
-    let nextMult = multTenths, nextProg = multProgress;
-    if (inFinalThird) {
-      nextMult = Math.min(CHALLENGE_MAX_MULT_TENTHS, nextMult + 1);
+    let nextMult = multTenths, nextProg = multProgress + 1;
+    if (nextProg >= CHALLENGE_MULT_STEP_EVERY) {
+      nextMult = Math.min(CHALLENGE_MAX_MULT_TENTHS, nextMult + CHALLENGE_MULT_STEP_TENTHS);
       nextProg = 0;
-    } else if (nextStreak > 3) {
-      nextProg += 1;
-      if (nextProg >= 2) {
-        nextMult = Math.min(CHALLENGE_MAX_MULT_TENTHS, nextMult + 1);
-        nextProg = 0;
-      }
     }
-    const points = (CHALLENGE_BASE_POINTS * nextMult) / 10;
+    const points = Math.round((CHALLENGE_BASE_POINTS * nextMult) / 10 * (1 + speedBonus));
     return { streak: nextStreak, multTenths: nextMult, multProgress: nextProg, points };
   }
-  function applyChallengeWrong() {
-    return { streak: 0, multTenths: 10, multProgress: 0, bpm: CHALLENGE_BASE_BPM };
+  function applyChallengeWrong({ multTenths = 10 } = {}) {
+    return { streak: 0, multTenths: Math.max(10, multTenths - CHALLENGE_WRONG_MULT_LOSS_TENTHS), multProgress: 0, bpm: CHALLENGE_BASE_BPM };
   }
   function formatMult(multTenths) {
     return `×${(multTenths / 10).toFixed(1)}`;
@@ -6775,11 +7377,29 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     const color = TOP_SPOTLIGHT_COLORS[mode] || '#ffe169';
     return { on: true, beamOpacity: 0.62, lamps: baseAngles.map(angle => ({ angle, color })) };
   }
-  const FEVER_STREAK_THRESHOLD = 5;
+  const FEVER_FIRST_THRESHOLD = 6;
+  const FEVER_SECOND_THRESHOLD = 16;
+  const FEVER_MAX_PER_RUN = 2;
+  const FEVER_CHARGE_SECONDS = 10;
+  const FEVER_WAVE_SECONDS = 5;
+  const FEVER_TOTAL_SECONDS = 10;
+  const FEVER_POINT_MULT = 2;
+  const FEVER_WAVE_BONUS = 100;
+  const FEVER_PERFECT_BONUS = 200;
   const FEVER_SLOT_COUNT = 3;
   const FEVER_MIN_SLOTS = 2;
   const FEVER_MAX_SLOTS = 6;
   const FEVER_WAVES_DEFAULT = 2;
+  function nextFeverThreshold(feverCount) {
+    return feverCount >= 1 ? FEVER_SECOND_THRESHOLD : FEVER_FIRST_THRESHOLD;
+  }
+  function feverChargeTotal(corrects, elapsedMs) {
+    return Math.max(0, corrects) + Math.floor(Math.max(0, elapsedMs) / (FEVER_CHARGE_SECONDS * 1000));
+  }
+  function calcFeverSpanBeats(bpm, seconds = FEVER_WAVE_SECONDS) {
+    const value = Number(bpm) > 0 ? Number(bpm) : CHALLENGE_BASE_BPM;
+    return Math.max(6, Math.round((seconds * value) / 60));
+  }
   function calcBeltPosition(tNorm) {
     const T1 = 0.5 / 1.3, T2 = 1.1 / 1.3;
     if (tNorm <= 0) return 0;
@@ -6834,7 +7454,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   function isFeverWaveComplete(wave) {
     return wave.statuses.every(st => st === 'resolved');
   }
-  const api = { VERSION, createGameState, currentVerb, currentOptions, currentAttempts, chooseAnswer, completeCelebration, advanceGame, validateSavedState, deriveStats, actOf, CHALLENGE_DEFAULTS, TIMED_PRESETS, parseChallengeType, parseChallengeTime, formatClockSec, formatCountdownSec, OPTION_REVEAL_STEP_BEATS, calcRevealedCount, CHALLENGE_BASE_BPM, CHALLENGE_BASE_POINTS, CHALLENGE_MAX_MULT_TENTHS, challengeRecordKey, applyChallengeCorrect, applyChallengeWrong, formatMult, TOP_SPOTLIGHT_COLORS, getSpotlightState, FEVER_STREAK_THRESHOLD, FEVER_SLOT_COUNT, FEVER_WAVES_DEFAULT, createFeverWave, selectFeverOption, resolveFeverOnBeltExit, isFeverWaveComplete, FEVER_MIN_SLOTS, FEVER_MAX_SLOTS, calcBeltPosition, calcFeverBeltSpanBeats };
+  const api = { VERSION, createGameState, currentVerb, currentOptions, currentAttempts, chooseAnswer, completeCelebration, advanceGame, validateSavedState, deriveStats, actOf, CHALLENGE_DEFAULTS, TIMED_PRESETS, parseChallengeType, parseChallengeTime, formatClockSec, formatCountdownSec, OPTION_REVEAL_STEP_BEATS, calcRevealedCount, CHALLENGE_BASE_BPM, CHALLENGE_MAX_BPM, CHALLENGE_BASE_POINTS, CHALLENGE_MAX_MULT_TENTHS, CHALLENGE_MULT_STEP_TENTHS, CHALLENGE_MULT_STEP_EVERY, CHALLENGE_WRONG_MULT_LOSS_TENTHS, SPEED_BONUS_FAST_MS, SPEED_BONUS_GOOD_MS, speedBonusFor, challengeRecordKey, applyChallengeCorrect, applyChallengeWrong, formatMult, TOP_SPOTLIGHT_COLORS, getSpotlightState, FEVER_FIRST_THRESHOLD, FEVER_SECOND_THRESHOLD, FEVER_MAX_PER_RUN, FEVER_CHARGE_SECONDS, FEVER_WAVE_SECONDS, FEVER_TOTAL_SECONDS, FEVER_POINT_MULT, FEVER_WAVE_BONUS, FEVER_PERFECT_BONUS, nextFeverThreshold, feverChargeTotal, calcFeverSpanBeats, FEVER_SLOT_COUNT, FEVER_WAVES_DEFAULT, createFeverWave, selectFeverOption, resolveFeverOnBeltExit, isFeverWaveComplete, FEVER_MIN_SLOTS, FEVER_MAX_SLOTS, calcBeltPosition, calcFeverBeltSpanBeats };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     Object.assign(root.L0VerbGame = root.L0VerbGame || {}, api);
@@ -6842,13 +7462,13 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
   }
   function startBrowser(app) {
     const byId = id => document.getElementById(id);
-    const elements = Object.fromEntries(['settings-btn', 'settings-menu', 'settings-home', 'settings-words-page', 'open-words-page', 'words-entry-count', 'words-back', 'words-page-count', 'settings-word-picker', 'quick-challenge-btn', 'round', 'stars', 'mode-menu', 'char-menu', 'bpm-slider', 'bpm-val', 'challenge', 'sound', 'restart', 'scene', 'options', 'combo', 'fx-layer', 'timer-track', 'timer-fill', 'beat-dots', 'ch-progress-track', 'ch-progress-fill', 'ch-progress-label', 'ch-score-hud', 'ch-score-pill', 'ch-score-val', 'ch-mult-badge', 'ch-best-pill', 'ch-best-label', 'ch-best-val', 'dialog', 'dialog-title', 'dialog-text', 'dialog-extra', 'dialog-cancel', 'dialog-confirm', 'challenge-dialog', 'ch-settings-panel', 'ch-cancel', 'ch-start'].map(id => [id, byId(id)]));
+    const elements = Object.fromEntries(['settings-btn', 'settings-menu', 'settings-home', 'settings-words-page', 'open-words-page', 'words-entry-count', 'words-back', 'words-page-count', 'settings-word-picker', 'quick-challenge-btn', 'round', 'stars', 'mode-menu', 'char-menu', 'bpm-slider', 'bpm-val', 'challenge', 'sound', 'restart', 'scene', 'options', 'combo', 'fx-layer', 'timer-track', 'timer-fill', 'beat-dots', 'fever-charge', 'fever-charge-fill', 'ch-progress-track', 'ch-progress-fill', 'ch-progress-label', 'ch-score-hud', 'ch-score-pill', 'ch-score-val', 'ch-mult-badge', 'ch-best-pill', 'ch-best-label', 'ch-best-val', 'dialog', 'dialog-title', 'dialog-text', 'dialog-extra', 'dialog-cancel', 'dialog-confirm', 'challenge-dialog', 'ch-settings-panel', 'ch-cancel', 'ch-start'].map(id => [id, byId(id)]));
     const stage = document.querySelector('.stage');
     const topLightsEl = document.getElementById('stage-top-lights');
     const theatre = document.querySelector('.theatre');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const noop = () => {};
-    const audio = app.audio || { isEnabled: () => false, setEnabled: noop, toggle: () => false, tap: noop, wrong: noop, correct: noop, star: noop, whoosh: noop, fanfare: noop, speak: noop, clapper: noop, timeout: noop, beat: { getBpm: () => 120, setBpm: noop, getBeat: () => performance.now() / 500, getBarBeat: () => 0, nextGridBeat: () => 0, nextWholeBeat: () => 0, beatsToMs: b => b * 500, startBgm: noop, stopBgm: noop, isBgmPlaying: () => false, unlock: noop } };
+    const audio = app.audio || { isEnabled: () => false, setEnabled: noop, toggle: () => false, tap: noop, wrong: noop, correct: noop, star: noop, whoosh: noop, fanfare: noop, speak: noop, clapper: noop, timeout: noop, setFever: noop, isFever: () => false, feverTail: noop, beat: { getBpm: () => 120, setBpm: noop, getBeat: () => performance.now() / 500, getBarBeat: () => 0, nextGridBeat: () => 0, nextWholeBeat: () => 0, beatsToMs: b => b * 500, startBgm: noop, stopBgm: noop, isBgmPlaying: () => false, unlock: noop } };
     let dialogAction = null, lastFocus = null;
     let svg = null, starInFlight = false, shownStars = 0, lastComboStreak = 0;
     let fxTimers = [];
@@ -6856,7 +7476,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     let optionReveal = null;
     let questionStartBeat = 0, celebSeq = 0, selSeq = 0, lastBeatIdx = -1, bgmStarted = false;
     let challenge = null;
-    let fever = null, feverCharge = 0, pendingFeverStart = false;
+    let fever = null, feverCorrects = 0, pendingFeverStart = false;
     const BELT_SPAN_BEATS = 10;
     function randomSeed() {
       if (root.crypto && root.crypto.getRandomValues) return root.crypto.getRandomValues(new Uint32Array(1))[0];
@@ -7276,11 +7896,8 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     function isEndlessChallenge(ch) {
       return ch.kind === 'timed' ? ch.timeLimitSec === 'endless' : ch.total === 'endless';
     }
-    function isFinalThird(ch) {
-      return Boolean(ch && ch.kind === 'timed' && ch.timeLimitSec !== 'endless' && (ch.timeLimitSec * 1000 - ch.elapsedMs) <= (ch.timeLimitSec * 1000) / 3);
-    }
     function resetChallengeMomentum(ch) {
-      const res = applyChallengeWrong();
+      const res = applyChallengeWrong(ch);
       ch.streak = res.streak;
       ch.multTenths = res.multTenths;
       ch.multProgress = res.multProgress;
@@ -7413,6 +8030,32 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       layer.appendChild(callout);
       const timer = setTimeout(() => { callout.remove(); }, 1200);
       fxTimers.push(timer);
+    }
+    let scorePopSeq = 0;
+    function spawnScorePop(points, opts) {
+      const layer = elements['fx-layer'];
+      const pop = document.createElement('div');
+      pop.className = 'score-pop' + (opts && opts.fever ? ' is-fever' : '') + (opts && opts.bonus ? ' is-bonus' : '');
+      const value = document.createElement('span');
+      value.className = 'score-pop-val';
+      value.textContent = `+${points}`;
+      pop.appendChild(value);
+      const bits = [];
+      if (opts && opts.mult) bits.push(formatMult(opts.mult));
+      if (opts && opts.speedBonus) bits.push(`⚡ 速度 +${Math.round(opts.speedBonus * 100)}%`);
+      if (opts && opts.fever) bits.push(`🔥 FEVER ×${FEVER_POINT_MULT}`);
+      if (opts && opts.bonus) bits.push('BONUS');
+      if (bits.length) {
+        const sub = document.createElement('span');
+        sub.className = 'score-pop-sub';
+        sub.textContent = bits.join(' · ');
+        pop.appendChild(sub);
+      }
+      const jitter = ((scorePopSeq++ % 3) - 1) * 5;
+      pop.style.left = `calc(50% + ${jitter}%)`;
+      pop.style.top = '42%';
+      layer.appendChild(pop);
+      fxTimers.push(setTimeout(() => pop.remove(), 1050));
     }
     function flyStar() {
       starInFlight = false;
@@ -7591,6 +8234,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       if (wrongPicks.includes(option)) return;
       ensureBgm();
       audio.tap();
+      if (challenge && challenge !== 'settling') challenge.answerAtMs = performance.now();
       const button = elements.options.querySelector(`[data-verb="${option}"]`);
       if (button) button.classList.add('is-queued');
       pendingChoice = { option, targetBeat: audio.beat.nextGridBeat(0.5, 0.055), token: ++selSeq };
@@ -7616,7 +8260,6 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
           freeTriedWrong.push(option);
           freeStreak = 0;
         }
-        feverCharge = 0;
         audio.wrong();
         const wrongButton = elements.options.querySelector(`[data-verb="${option}"]`);
         if (wrongButton) wrongButton.classList.add('opt-shake');
@@ -7632,7 +8275,9 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       // CORRECT
       let streak;
       if (challenge && challenge !== 'settling') {
-        const res = applyChallengeCorrect(challenge, isFinalThird(challenge));
+        const answerMs = challenge.answerAtMs === null || challenge.questionStartMs === null ? Infinity : challenge.answerAtMs - challenge.questionStartMs;
+        const speedBonus = speedBonusFor(answerMs);
+        const res = applyChallengeCorrect(challenge, speedBonus);
         challenge.streak = res.streak;
         challenge.multTenths = res.multTenths;
         challenge.multProgress = res.multProgress;
@@ -7651,6 +8296,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         pill.classList.remove('is-bump');
         void pill.offsetWidth;
         pill.classList.add('is-bump');
+        spawnScorePop(res.points, { mult: res.multTenths, speedBonus });
       } else {
         freeStreak += 1;
         freeBestStreak = Math.max(freeBestStreak, freeStreak);
@@ -7659,11 +8305,8 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         freeCorrectCount += 1;
         if (freeCorrectCount >= 4) unlockChallenge();
       }
-      feverCharge += 1;
-      if (!feverForced && !fever && feverCharge >= FEVER_STREAK_THRESHOLD) {
-        pendingFeverStart = true;
-        spawnCallout('🔥 FEVER TIME!', 'gold', 28);
-      }
+      feverCorrects += 1;
+      maybeChargeFever();
       audio.correct(streak);
       if (effectiveMode() === 'manga') audio.clapper();
       if (!reduced.matches) spawnConfetti();
@@ -7738,7 +8381,6 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
           pendingChoice = null;
         }
         audio.timeout();
-        feverCharge = 0;
         resetChallengeMomentum(challenge);
         challenge.answered += 1;
         const id = qid();
@@ -7751,8 +8393,12 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       clearFx();
       if (pendingFeverStart) {
         pendingFeverStart = false;
-        const countDone = challenge && challenge !== 'settling' && challenge.total !== 'endless' && challenge.idx + 1 >= challenge.total;
-        if (!feverForced && !countDone && challenge !== 'settling') {
+        const ch = challenge && challenge !== 'settling' ? challenge : null;
+        const countDone = ch && ch.total !== 'endless' && ch.idx + 1 >= ch.total;
+        const underCap = !ch || ch.feverCount < FEVER_MAX_PER_RUN;
+        const remainingMs = ch && ch.kind === 'timed' && ch.timeLimitSec !== 'endless' ? ch.timeLimitSec * 1000 - ch.elapsedMs : Infinity;
+        const enoughTime = remainingMs === Infinity || remainingMs >= 1000;
+        if (!feverForced && !countDone && challenge !== 'settling' && underCap && enoughTime) {
           if (challenge) {
             challenge.idx += 1;
             if (challenge.total !== 'endless' && challenge.idx >= challenge.total) { endChallenge(); return; }
@@ -7779,6 +8425,40 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       elements.scene.classList.add('is-entering');
       const timer = setTimeout(() => elements.scene.classList.remove('is-entering'), 300);
       fxTimers.push(timer);
+    }
+    function armFever() {
+      if (pendingFeverStart) return;
+      pendingFeverStart = true;
+      spawnCallout('🔥 FEVER TIME!', 'gold', 28);
+    }
+    function maybeChargeFever() {
+      if (feverForced || fever || pendingFeverStart || challenge === 'settling') return;
+      const ch = challenge;
+      if (ch && ch.feverCount >= FEVER_MAX_PER_RUN) return;
+      if (feverChargeTotal(feverCorrects, ch ? ch.elapsedMs : 0) >= nextFeverThreshold(ch ? ch.feverCount : 0)) armFever();
+    }
+    function maybePityFever() {
+      const ch = challenge;
+      if (!ch || ch === 'settling' || fever || pendingFeverStart || feverForced) return;
+      if (ch.feverCount >= FEVER_MAX_PER_RUN) return;
+      if (ch.kind !== 'timed' || ch.timeLimitSec === 'endless') return;
+      if (ch.feverCount === 0 && ch.timeLimitSec * 1000 - ch.elapsedMs <= (FEVER_TOTAL_SECONDS + 5) * 1000) armFever();
+    }
+    let feverChargeShown = -1;
+    function syncFeverCharge() {
+      const el = elements['fever-charge'];
+      const ch = challenge && challenge !== 'settling' ? challenge : null;
+      const threshold = nextFeverThreshold(ch ? ch.feverCount : 0);
+      const total = feverChargeTotal(feverCorrects, ch ? ch.elapsedMs : 0);
+      const visible = !fever && challenge !== 'settling' && total > 0 && (!ch || ch.feverCount < FEVER_MAX_PER_RUN);
+      el.hidden = !visible;
+      if (!visible) { feverChargeShown = -1; return; }
+      const pct = Math.round(Math.min(1, total / threshold) * 100);
+      if (pct !== feverChargeShown) {
+        feverChargeShown = pct;
+        elements['fever-charge-fill'].style.width = `${pct}%`;
+      }
+      el.classList.toggle('is-ready', total >= threshold);
     }
     // ---------- fever mode ----------
     function pickFeverCandidates(prevVerbs) {
@@ -7812,7 +8492,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       const maxWaves = inChallenge && challenge.kind === 'count' && challenge.total !== 'endless'
         ? Math.max(1, Math.min(FEVER_WAVES_DEFAULT, Math.ceil((challenge.total - challenge.idx) / feverSlots)))
         : FEVER_WAVES_DEFAULT;
-      const spanBeats = calcFeverBeltSpanBeats(feverSlots);
+      const spanBeats = calcFeverSpanBeats(audio.beat.getBpm());
       const belt = buildFeverCards(candidates, advBeat, spanBeats);
       fever = {
         startBeat: advBeat, waveIndex: 0, maxWaves,
@@ -7821,24 +8501,31 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         spanBeats,
         forced: Boolean(opts && opts.forced),
         waveDoneBeat: null, endChallengeAt: null,
+        anyWrong: false,
         roster: CHAR_IDS.slice()
       };
+      if (inChallenge) {
+        challenge.feverCount = (challenge.feverCount || 0) + 1;
+        challenge.lastTickMs = null;
+      }
       elements['timer-track'].hidden = true;
       stage.classList.add('is-fever');
       optionReveal = null;
-      audio.whoosh();
+      audio.setFever(true);
       renderControls();
     }
     function clearFever() {
+      audio.setFever(false);
       if (!fever) return;
       fever = null;
       pendingFeverStart = false;
-      feverCharge = 0;
+      if (!challenge || challenge === 'settling') feverCorrects = 0;
       elements.options.classList.remove('is-conveyor');
       stage.classList.remove('is-fever');
     }
     function exitFever(advBeat) {
       clearFever();
+      audio.feverTail();
       audio.whoosh();
       if (challenge && challenge !== 'settling') {
         if (challenge.kind === 'count' && challenge.total !== 'endless' && challenge.idx >= challenge.total) {
@@ -7862,7 +8549,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     function startNextFeverWave(nowBeat) {
       const prevVerbs = fever.wave.verbs;
       const candidates = pickFeverCandidates(prevVerbs);
-      fever.spanBeats = calcFeverBeltSpanBeats(feverSlots);
+      fever.spanBeats = calcFeverSpanBeats(audio.beat.getBpm());
       const belt = buildFeverCards(candidates, nowBeat, fever.spanBeats);
       fever.waveIndex += 1;
       fever.wave = createFeverWave(candidates);
@@ -7874,16 +8561,18 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     function awardFeverPoints(isTripleCombo) {
       let streak;
       if (challenge && challenge !== 'settling') {
-        const res = applyChallengeCorrect(challenge, isFinalThird(challenge));
+        const res = applyChallengeCorrect(challenge, 0);
         challenge.streak = res.streak;
         challenge.multTenths = res.multTenths;
         challenge.multProgress = res.multProgress;
-        challenge.score += res.points + (isTripleCombo ? 50 : 0);
+        const points = Math.round(res.points * FEVER_POINT_MULT);
+        challenge.score += points;
         challenge.bestStreak = Math.max(challenge.bestStreak, challenge.streak);
         challenge.correctCount += 1;
         challenge.answered += 1;
         challenge.idx += 1;
         streak = challenge.streak;
+        spawnScorePop(points, { mult: res.multTenths, fever: true });
         const prevStored = getHighScore(challenge.recordKey);
         if (challenge.score > prevStored) setHighScore(challenge.recordKey, challenge.score);
         if (challenge.startBest > 0 && challenge.score > challenge.startBest && !challenge.brokeRecord) {
@@ -7908,6 +8597,22 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         spawnCallout(n === 3 ? '✨ TRIPLE FEVER!' : `✨ ${n}× FEVER COMBO!`, 'gold', 30);
         audio.star();
       }
+    }
+    function awardFeverBonus(amount, text) {
+      if (challenge && challenge !== 'settling') {
+        challenge.score += amount;
+        if (challenge.score > getHighScore(challenge.recordKey)) setHighScore(challenge.recordKey, challenge.score);
+        syncFeverScore();
+      } else {
+        freeScore += 1;
+      }
+      spawnScorePop(amount, { bonus: true });
+      if (text) spawnCallout(text, 'gold', 34);
+      if (!reduced.matches) spawnConfetti();
+    }
+    function finishFeverRewards() {
+      if (!fever) return;
+      if (!fever.anyWrong) awardFeverBonus(FEVER_PERFECT_BONUS, `PERFECT FEVER +${FEVER_PERFECT_BONUS}`);
     }
     function syncFeverScore() {
       shownStars = challenge && challenge !== 'settling' ? challenge.score : freeScore;
@@ -7948,9 +8653,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         stage.classList.add('is-shaking');
         const shakeTimer = setTimeout(() => stage.classList.remove('is-shaking'), 450);
         fxTimers.push(shakeTimer);
-        feverCharge = 0;
-        if (challenge && challenge !== 'settling') resetChallengeMomentum(challenge);
-        else freeStreak = 0;
+        fever.anyWrong = true;
       }
       syncScoreHud();
     }
@@ -8022,18 +8725,23 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       if (!fever) return;
       if (fever.waveDoneBeat === null && isFeverWaveComplete(fever.wave)) {
         fever.waveDoneBeat = nowBeat + 1.5;
+        awardFeverBonus(FEVER_WAVE_BONUS, `WAVE CLEAR +${FEVER_WAVE_BONUS}`);
         if (challenge && challenge !== 'settling' && challenge.kind === 'count' && challenge.total !== 'endless' && challenge.idx >= challenge.total) {
           fever.endChallengeAt = fever.waveDoneBeat;
         }
       }
       if (fever.waveDoneBeat !== null && nowBeat >= fever.waveDoneBeat) {
         if (fever.endChallengeAt !== null) {
+          finishFeverRewards();
           clearFever();
           endChallenge();
           return;
         }
         if ((fever.forced && feverForced) || fever.waveIndex + 1 < fever.maxWaves) startNextFeverWave(nowBeat);
-        else exitFever(Math.ceil(nowBeat - 0.04));
+        else {
+          finishFeverRewards();
+          exitFever(Math.ceil(nowBeat - 0.04));
+        }
       }
     }
     function updateTopSpotlights(nowBeat) {
@@ -8095,17 +8803,17 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       else if (endless) tBpm = Math.min(1, Math.max(0, challenge.idx - challenge.bpmResetIdx) / 19);
       else tBpm = challenge.total > 1 ? clamp01(Math.max(0, challenge.idx - challenge.bpmResetIdx) / (challenge.total - 1)) : 1;
       challenge.verb = endless ? nextEndlessVerb() : challenge.plan[challenge.idx];
-      const nextOpt = tOpt < 0.2 ? 2 : tOpt < 0.45 ? 3 : tOpt < 0.75 ? 4 : 5;
+      const nextOpt = tOpt < 0.25 ? 2 : tOpt < 0.55 ? 3 : 4;
       challenge.optCount = Math.max(challenge.optCount || 2, nextOpt);
       challenge.options = buildOptionsFor(challenge.verb, challenge.optCount, challenge.seed + challenge.idx * 37);
-      challenge.bpm = isEndlessChallenge(challenge)
-        ? Math.min(176, Math.round(CHALLENGE_BASE_BPM + 68 * tBpm + Math.max(0, challenge.idx - challenge.bpmResetIdx - 19) * 1.5))
-        : Math.round(CHALLENGE_BASE_BPM + 68 * tBpm);
+      challenge.bpm = Math.min(CHALLENGE_MAX_BPM, Math.round(CHALLENGE_BASE_BPM + (CHALLENGE_MAX_BPM - CHALLENGE_BASE_BPM) * tBpm));
       audio.beat.setBpm(challenge.bpm);
       syncBpmUi(challenge.bpm);
-      challenge.limitBeats = Math.round(16 - 10 * tBpm);
+      challenge.limitBeats = ((10 - 6 * tBpm) * challenge.bpm) / 60;
       challenge.timerElapsed = 0;
       challenge.timerTickBeat = questionStartBeat;
+      challenge.questionStartMs = performance.now();
+      challenge.answerAtMs = null;
       challenge.triedWrong = false;
       challenge.triedWrongList = [];
       challenge.mode = gameMode === 'random' ? pickOther(BASE_MODES, challenge.mode) : gameMode;
@@ -8124,13 +8832,14 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
         total, idx: 0, seed: randomSeed(), verb: null, bag: [],
         score: 0, streak: 0, bestStreak: 0, correctCount: 0, missed: [],
         elapsedMs: 0, lastTickMs: null, timedOut: false, answered: 0,
-        multTenths: 10, multProgress: 0,
+        multTenths: 10, multProgress: 0, feverCount: 0,
+        questionStartMs: 0, answerAtMs: null,
         bpmResetElapsedMs: 0, bpmResetIdx: 0, optCount: 2,
         recordKey, startBest: getHighScore(recordKey), brokeRecord: false,
         plan: total === 'endless' ? [] : buildPlan(words, total)
       };
       clearFever();
-      feverCharge = 0;
+      feverCorrects = 0;
       pendingFeverStart = false;
       questionStartBeat = Math.ceil(audio.beat.getBeat() + 0.5);
       setupChallengeQuestion();
@@ -8145,6 +8854,8 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     }
     function exitChallenge() {
       clearFever();
+      feverCorrects = 0;
+      pendingFeverStart = false;
       challenge = null;
       elements['timer-track'].hidden = true;
       audio.beat.setBpm(freeBpm);
@@ -8292,7 +9003,7 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
     }
     function restartGame() {
       clearFever();
-      feverCharge = 0;
+      feverCorrects = 0;
       pendingFeverStart = false;
       if (challenge) { challenge = null; elements['timer-track'].hidden = true; }
       clearFx();
@@ -8440,13 +9151,15 @@ dialog p { line-height: 1.7; font-size: 15px; margin: 4px 0 12px; }
       }
       const nowBeat = audio.beat.getBeat();
       updateBeatDots(nowBeat);
-      if (challenge && challenge !== 'settling' && challenge.kind === 'timed' && updateTimedChallenge(performance.now())) return;
+      if (challenge && challenge !== 'settling' && challenge.kind === 'timed' && !fever && updateTimedChallenge(performance.now())) return;
       processOptionReveal(nowBeat);
       if (challenge && challenge !== 'settling') updateTimer(nowBeat);
       processPending(nowBeat);
       processCeleb(nowBeat);
       processWrong(nowBeat);
       processTimeout(nowBeat);
+      if (!fever && challenge && challenge !== 'settling') { maybeChargeFever(); maybePityFever(); }
+      syncFeverCharge();
       updateTopSpotlights(nowBeat);
       if (fever) processFever(nowBeat);
       if (fever) {
