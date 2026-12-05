@@ -12,7 +12,7 @@
     ['eat', 'walk', '边走边吃'], ['drink', 'run', '边跑边喝'], ['sing', 'jump', '边跳边唱'],
     ['look', 'ride', '骑车远望'], ['listen', 'walk', '边走边听'], ['eat', 'sit', '坐着吃'],
     ['kiss', 'jump', '跳起亲小熊'], ['cut', 'walk', '边走边剪'], ['drink', 'kick', '边喝边踢'],
-    ['thank', 'stop', '急刹鞠躬']
+    ['thank', 'stop', '急刹鞠躬'], ['sing', 'walk-loop', '边走边唱 · 下半身循环'], ['eat-loop', 'run-loop', '边跑边吃 · 双循环']
   ];
   const NAT_DUR = { run: 1.4, walk: 1.9, jump: 1.7, stop: 1.7, kick: 1.8, ride: 1.6, roll: 2.1, fly: 2.2, swim: 2.0 };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -45,7 +45,7 @@
       const p = (state.playhead / CYCLE) % 1;
       return [p, p];
     }
-    const du = NAT_DUR[state.upper] || 2.8, dl = NAT_DUR[state.lower] || 2.8;
+    const du = NAT_DUR[BE.baseVariantOf(state.upper)] || 2.8, dl = NAT_DUR[BE.baseVariantOf(state.lower)] || 2.8;
     return [(state.playhead / du) % 1, (state.playhead / dl) % 1];
   }
   function currentBlend() {
@@ -89,12 +89,12 @@
     btn.className = 'bl-action-btn';
     btn.dataset.id = id;
     btn.dataset.kind = kind;
-    const tier = (kind === 'upper' ? BE.UPPER_CORE : BE.LOWER_CORE).includes(id) ? 'core 易融合' : (kind === 'upper' ? 'scene 场景上肢' : 'full 全身/姿态');
+    const tier = BE.isLoopAction(id) ? 'loop 循环' : ((kind === 'upper' ? BE.UPPER_CORE : BE.LOWER_CORE).includes(id) ? 'core 易融合' : (kind === 'upper' ? 'scene 场景上肢' : 'full 全身/姿态'));
     btn.innerHTML = `<span><strong>${esc(id)}</strong> <span class="bl-zh">${esc(zhOf(id))}</span></span><span class="bl-badge-sm">${tier}</span>`;
     btn.onclick = () => { state[kind] = id; markActive(); updateTicks(); renderWithFilm(); };
     return btn;
   }
-  function selector(panelId, kind, core, scene, coreTitle, sceneTitle) {
+  function selector(panelId, kind, core, scene, coreTitle, sceneTitle, loopBase, loopTitle) {
     const panel = $(panelId);
     panel.querySelectorAll('.bl-dynamic').forEach(x => x.remove());
     const wrap = document.createElement('div');
@@ -104,6 +104,20 @@
     none.textContent = '无（默认站立）';
     none.onclick = () => { state[kind] = 'none'; markActive(); updateTicks(); renderWithFilm(); };
     wrap.appendChild(none);
+    const variant = document.createElement('button');
+    variant.className = 'bl-variant-btn';
+    variant.type = 'button';
+    variant.onclick = () => {
+      const cur = state[kind];
+      if (cur === 'none') return;
+      const target = BE.isLoopAction(cur) ? BE.baseVariantOf(cur) : BE.loopVariantOf(cur);
+      if (!target) return;
+      state[kind] = target;
+      markActive();
+      updateTicks();
+      renderWithFilm();
+    };
+    wrap.appendChild(variant);
     const showAll = document.createElement('label');
     showAll.className = 'bl-mini-toggle';
     showAll.innerHTML = '<input type="checkbox" class="bl-all-toggle"> 显示全部动作';
@@ -115,6 +129,7 @@
     function grouped() {
       grid.innerHTML = '';
       const add = (title, ids) => {
+        if (!ids || !ids.length) return;
         const h = document.createElement('div');
         h.className = 'bl-group-title';
         h.textContent = title;
@@ -123,6 +138,7 @@
       };
       add(coreTitle, core);
       add(sceneTitle, scene);
+      add(loopTitle, (loopBase || []).map(id => id + '-loop'));
     }
     grouped();
     showAll.querySelector('input').onchange = e => {
@@ -141,6 +157,20 @@
   function markActive() {
     document.querySelectorAll('.bl-action-btn').forEach(b => b.classList.toggle('is-active', state[b.dataset.kind] === b.dataset.id));
     document.querySelectorAll('.bl-none-btn').forEach((b, i) => b.classList.toggle('is-active', (i ? state.lower : state.upper) === 'none'));
+    document.querySelectorAll('.bl-variant-btn').forEach((b, i) => {
+      const kind = i ? 'lower' : 'upper';
+      const cur = state[kind];
+      const target = cur === 'none' ? null : (BE.isLoopAction(cur) ? BE.baseVariantOf(cur) : BE.loopVariantOf(cur));
+      if (!target) {
+        b.textContent = '该动作没有循环版';
+        b.disabled = true;
+        b.classList.remove('is-loop');
+        return;
+      }
+      b.disabled = false;
+      b.textContent = BE.isLoopAction(cur) ? `↩ 切回基础版 ${target}` : `🔁 切到循环版 ${target}`;
+      b.classList.toggle('is-loop', !BE.isLoopAction(cur));
+    });
   }
   function updateTicks() {
     const el = $('bl-ticks');
@@ -266,8 +296,8 @@
     if (booted) return;
     booted = true;
     setupPresets();
-    selector('bl-upper-panel', 'upper', BE.UPPER_CORE, BE.UPPER_SCENE, '核心上半身 (10) · 最易融合', '场景上半身 (12) · 道具/场景上肢');
-    selector('bl-lower-panel', 'lower', BE.LOWER_CORE, BE.LOWER_FULL, '核心下半身 (10) · 位移/站姿', '全身姿态下半身 (7) · 全身动作');
+    selector('bl-upper-panel', 'upper', BE.UPPER_CORE, BE.UPPER_SCENE, '核心上半身 (10) · 最易融合', '场景上半身 (12) · 道具/场景上肢', BE.LOOP_UPPER, '循环上半身 (10) · 无缝循环');
+    selector('bl-lower-panel', 'lower', BE.LOWER_CORE, BE.LOWER_FULL, '核心下半身 (10) · 位移/站姿', '全身姿态下半身 (7) · 全身动作', BE.LOOP_LOWER, '循环下半身 (10) · 无缝循环');
     markActive();
     setupControls();
     updateTicks();

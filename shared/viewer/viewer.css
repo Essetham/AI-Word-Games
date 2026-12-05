@@ -225,3 +225,10 @@ button { cursor: pointer; }
   .bl-stage-wrap { order: -1; }
   .bl-btn-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 30vh; }
 }
+.bl-variant-btn {
+  width: 100%; margin: 0 0 8px; padding: 6px 8px; border-radius: 10px;
+  border: 1.5px dashed #a6c5bd; background: #f7fbfa; color: #286475;
+  font-weight: 800; font-size: 12px; text-align: center;
+}
+.bl-variant-btn.is-loop { border-style: solid; border-color: #2d8c9e; background: #e6f4f6; }
+.bl-variant-btn:disabled { opacity: .5; cursor: default; }

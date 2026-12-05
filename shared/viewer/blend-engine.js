@@ -19,6 +19,12 @@ const LOWER_FULL=['dig','play','fly','roll','swim','sleep','wake-up'];
 const ZH={eat:'吃',drink:'喝',sing:'唱歌',listen:'听',look:'看',see:'看见',cut:'剪',kiss:'亲吻',thank:'感谢',start:'开始',draw:'画画',wash:'洗',clean:'打扫',find:'找到',give:'给',hug:'拥抱',welcome:'欢迎',open:'打开',close:'关上',help:'帮助',lose:'丢失',watch:'观看',walk:'走',run:'跑',jump:'跳',kick:'踢',stop:'停下',sit:'坐',stand:'站',ride:'骑',go:'去',come:'来',dig:'挖',play:'荡秋千',fly:'飞',roll:'滚动',swim:'游泳',sleep:'睡觉','wake-up':'醒来'};
 const PURE_UPPER=['eat','drink','sing','cut','kiss','clean','give','lose'];
 const SCENE_UPPER=['draw','find','watch','wash','listen','look','see','open','close','welcome','start'];
+// 循环版动作按上半身/下半身归类；两半都可以直接选 walk-loop 这类无缝循环动作
+const LOOP_UPPER=['look','watch','listen','sing','draw','eat','drink','wash','clean','cut'];
+const LOOP_LOWER=['walk','run','jump','fly','ride','roll','swim','play','dig','sleep'];
+function isLoopAction(id){return !!(kp.KEYFRAMES[id]&&kp.KEYFRAMES[id].loop);}
+function baseVariantOf(id){return kp.KEYFRAMES[id]&&kp.KEYFRAMES[id].loopOf?kp.KEYFRAMES[id].loopOf:id;}
+function loopVariantOf(id){if(isLoopAction(id))return id;return (kp.LOOP_ACTIONS&&kp.LOOP_ACTIONS[id])||null;}
 function neutralSample(){return {id:'neutral',pose:rig.pose({ground:true}),friend:null,props:{},fx:[]};}
 function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
 function lastTime(id){const keys=kp.KEYFRAMES[id].keys;return keys[keys.length-1].t;}
@@ -188,7 +194,7 @@ function blendBody(result,skin,uidPrefix){
  const lowerBack=lp.back?`<g${shift}>${lp.back}</g>`:'',lowerFront=lp.front?`<g${shift}>${lp.front}</g>`:'';
  return groundSvg(result.dxTread,result.opts.treadmill)+lowerBack+(up.back||'')+rig.drawFigure(result.pose,skin,'all')+lowerFront+(up.front||'')+offsetUpperFx(result)+lowerFxSvg(result);
 }
-const api={UPPER_CORE,UPPER_SCENE,LOWER_CORE,LOWER_FULL,ZH,PURE_UPPER,SCENE_UPPER,neutralSample,lastTime,blendActions,blendBody,remappedUpperProps,lowerPropsSvg,upperPropsSvg,offsetUpperFx,lowerFxSvg};
+const api={UPPER_CORE,UPPER_SCENE,LOWER_CORE,LOWER_FULL,LOOP_UPPER,LOOP_LOWER,ZH,PURE_UPPER,SCENE_UPPER,neutralSample,lastTime,isLoopAction,baseVariantOf,loopVariantOf,blendActions,blendBody,remappedUpperProps,lowerPropsSvg,upperPropsSvg,offsetUpperFx,lowerFxSvg};
   if (isNode) module.exports = api;
   else root.BlendEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

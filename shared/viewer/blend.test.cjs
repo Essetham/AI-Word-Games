@@ -132,3 +132,37 @@ test('blend engine can pair any repository action, including loop variants', () 
     assert.ok(be.blendBody(upperLoop, 'hero', `u-${loopId}`).length > 400);
   }
 });
+
+test('loop helpers cover all 20 seamless variants for either half', () => {
+  assert.equal(be.LOOP_UPPER.length, 10);
+  assert.equal(be.LOOP_LOWER.length, 10);
+  const curated = [...be.LOOP_UPPER, ...be.LOOP_LOWER].map(id => id + '-loop').sort();
+  const actual = Object.keys(keyposes.KEYFRAMES).filter(id => keyposes.KEYFRAMES[id].loop).sort();
+  assert.deepEqual(curated, actual);
+  for (const base of [...be.LOOP_UPPER, ...be.LOOP_LOWER]) {
+    const loopId = base + '-loop';
+    assert.equal(be.isLoopAction(loopId), true, loopId);
+    assert.equal(be.isLoopAction(base), false, base);
+    assert.equal(be.loopVariantOf(base), loopId);
+    assert.equal(be.loopVariantOf(loopId), loopId);
+    assert.equal(be.baseVariantOf(loopId), base);
+    assert.equal(be.baseVariantOf(base), base);
+  }
+  assert.equal(be.loopVariantOf('kick'), null, 'kick has no loop variant');
+  assert.equal(be.loopVariantOf('none'), null);
+  assert.equal(be.isLoopAction('none'), false);
+});
+
+test('blending two loop halves stays seamless across the cycle boundary', () => {
+  for (const [upper, lower] of [['sing-loop', 'walk-loop'], ['eat-loop', 'run-loop'], ['look-loop', 'ride-loop']]) {
+    const start = be.blendActions(upper, 0, lower, 0, {});
+    const end = be.blendActions(upper, 1, lower, 1, {});
+    for (const joint of JOINTS) {
+      const d = Math.hypot(start.sk[joint].x - end.sk[joint].x, start.sk[joint].y - end.sk[joint].y);
+      assert.ok(d < 1e-6, `${upper}+${lower} seam ${joint} differs by ${d}`);
+    }
+    assert.ok(Math.abs(start.pose.lean - end.pose.lean) < 1e-9);
+    assert.ok(Math.abs(start.pose.yaw - end.pose.yaw) < 1e-9);
+    assert.ok(be.blendBody(start, 'hero', `s-${upper}-${lower}`).length > 400);
+  }
+});
