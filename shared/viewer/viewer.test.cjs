@@ -97,14 +97,19 @@ test('exports a self-contained action viewer that parses and renders all 59 acti
   assert.ok(html.includes('<title>动作仓库查看器</title>'));
 
   const scripts = extractScripts(html);
-  assert.equal(scripts.length, 14);
+  assert.equal(scripts.length, 16);
   scripts.forEach((code, index) => assert.doesNotThrow(() => new vm.Script(code, { filename: `inline-${index}.js` })));
   const context = runBundledScripts(scripts);
   assert.ok(context.ActionRepo);
   assert.ok(context.ActionViewerSettings);
   assert.ok(context.ActionViewer);
+  assert.ok(context.BlendEngine);
   assert.equal(Object.keys(context.ActionRepo.keyposes.KEYFRAMES).length, 59);
   assert.equal(Object.keys(context.ActionRepo.meta.ACTION_META).length, 59);
+  assert.ok(html.includes('data-view="blend"'), 'blend view tab is bundled');
+  assert.ok(html.includes('id="av-blend-panel"'), 'blend panel markup is bundled');
+  assert.ok(html.includes('id="bl-upper-panel"') && html.includes('id="bl-lower-panel"'), 'blend selectors are bundled');
+  assert.equal(fs.existsSync(path.join(ROOT, 'shared-blend.html')), false, 'standalone blend HTML is deleted');
 
   const rendered = vm.runInContext(`(() => {
     const bad = [];

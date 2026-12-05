@@ -157,7 +157,8 @@
       subtitle: $('#av-action-subtitle'), loopSwitch: $('#av-loop-switch'), play: $('#av-play'), replay: $('#av-replay'),
       replayBig: $('#av-replay-big'), endOverlay: $('#av-end-overlay'), scrubber: $('#av-scrubber'), readout: $('#av-progress-readout'),
       keyStrip: $('#av-key-strip'), meta: $('#av-meta'), grid: $('#av-action-grid'), gridCount: $('#av-grid-count'),
-      settings: $('#av-settings'), settingsWrap: $('#av-settings-wrap'), settingsToggle: $('#av-settings-toggle')
+      settings: $('#av-settings'), settingsWrap: $('#av-settings-wrap'), settingsToggle: $('#av-settings-toggle'),
+      blendPanel: $('#av-blend-panel'), layout: $('.av-layout')
     };
     if (!nodes.stageSvg || !nodes.list || !window.ActionViewerSettings) return;
     const store = settingsApi.createSettingsStore(null, 'action-viewer-settings-v1');
@@ -283,8 +284,15 @@
       state.view = view;
       nodes.stagePanel.classList.toggle('av-hidden', view !== 'stage');
       nodes.gridPanel.classList.toggle('av-hidden', view !== 'grid');
+      if (nodes.blendPanel) nodes.blendPanel.classList.toggle('av-hidden', view !== 'blend');
+      if (nodes.layout) nodes.layout.classList.toggle('is-blend-view', view === 'blend');
       for (const tab of document.querySelectorAll('.av-view-tab')) tab.classList.toggle('is-active', tab.dataset.view === view);
       if (view === 'grid') renderGrid();
+      const blend = root.ActionViewerBlend;
+      if (blend) {
+        if (view === 'blend') blend.activate();
+        else blend.deactivate();
+      }
     }
     function restart() {
       state.progress = 0;
@@ -365,7 +373,7 @@
       advance(dt);
       state.gridProgress = state.progress;
       if (state.view === 'stage') renderStage();
-      else paintGrid(false);
+      else if (state.view === 'grid') paintGrid(false);
       requestAnimationFrame(frame);
     }
 

@@ -12,12 +12,13 @@
       <div class="av-logo">动</div>
       <div class="av-title-wrap">
         <h1>动作仓库查看器</h1>
-        <p>59 个共享动作 · 离线单文件 · 节奏 / Q弹 / 拖影实验台</p>
+        <p>59 个共享动作 · 离线单文件 · 节奏 / Q弹 / 拖影 / 上下半身融合</p>
       </div>
     </div>
     <nav class="av-view-tabs" aria-label="查看模式">
       <button class="av-view-tab is-active" type="button" data-view="stage">单动作精看</button>
       <button class="av-view-tab" type="button" data-view="grid">全部动作网格</button>
+      <button class="av-view-tab" type="button" data-view="blend">上下半身融合</button>
     </nav>
   </header>
 
@@ -66,6 +67,79 @@
         </div>
         <div id="av-action-grid" class="av-action-grid"></div>
       </section>
+
+      <section id="av-blend-panel" class="av-panel av-blend-panel av-hidden">
+        <div class="bl-head">
+          <div class="bl-head-title">
+            <h2>上下半身融合台</h2>
+            <p>Upper × Lower Blend Studio · 上半身动作 × 下半身动作</p>
+          </div>
+          <div id="bl-presets" class="bl-presets"></div>
+        </div>
+        <div class="bl-layout">
+          <aside class="bl-panel" id="bl-upper-panel"><h3>上半身动作 <span class="bl-badge">Upper</span></h3></aside>
+          <section class="bl-stage-wrap">
+            <div class="bl-stage-holder">
+              <svg id="bl-stage" viewBox="0 0 960 720" role="img" aria-label="上下半身融合动画"></svg>
+              <div class="bl-stage-badge" id="bl-stage-badge"></div>
+            </div>
+            <div class="bl-controls">
+              <div class="bl-row">
+                <button class="bl-ctl is-primary" id="bl-play" type="button">暂停 Pause</button>
+                <button class="bl-ctl" id="bl-restart" type="button">↺ 重播</button>
+                <span>速度</span><div id="bl-speeds" class="bl-speeds"></div>
+                <span>节奏</span>
+                <button class="bl-ctl is-active" id="bl-sync" type="button">同步相位 Sync</button>
+                <button class="bl-ctl" id="bl-independent" type="button">独立节奏 Independent</button>
+              </div>
+              <div class="bl-scrub-zone">
+                <b>时间轴</b>
+                <input class="bl-scrub" id="bl-scrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="融合时间轴">
+                <span id="bl-pct">0%</span>
+                <div class="bl-ticks" id="bl-ticks"></div>
+              </div>
+              <div class="bl-row">
+                <span>皮肤</span>
+                <button class="bl-ctl is-active" type="button" data-bl-skin="hero">hero 角色</button>
+                <button class="bl-ctl" type="button" data-bl-skin="stick">stick 火柴人</button>
+                <label class="bl-inline">朝向策略
+                  <select id="bl-yaw-mode">
+                    <option value="auto">auto 自动</option>
+                    <option value="lower">lower 跟随下半身</option>
+                    <option value="upper">upper 跟随上半身</option>
+                  </select>
+                </label>
+              </div>
+              <div class="bl-toggles">
+                <label class="bl-tog"><input type="checkbox" id="bl-loop" checked> 循环 Loop</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-treadmill"> 原地跑步机 Treadmill</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-upper-props" checked> 上半身道具</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-lower-props" checked> 下半身道具</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-scene-props"> 场景背景道具</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-fx" checked> 特效 FX</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-auto-mirror" checked> 自动对齐朝向</label>
+              </div>
+              <div class="bl-sliders">
+                <label class="bl-sliderbox">上半身前倾权重 <b id="bl-ulw-v">0.85</b><input id="bl-upper-lean" type="range" min="0" max="1.2" step="0.01" value="0.85"></label>
+                <label class="bl-sliderbox">下半身前倾权重 <b id="bl-llw-v">0.75</b><input id="bl-lower-lean" type="range" min="0" max="1.2" step="0.01" value="0.75"></label>
+                <label class="bl-sliderbox">上半身幅度 <b id="bl-amp-v">1.00</b><input id="bl-amp" type="range" min="0.3" max="1" step="0.01" value="1"></label>
+              </div>
+            </div>
+            <div class="bl-refs">
+              <div class="bl-ref"><h4>原上半身动作 Upper Source</h4><svg id="bl-upper-ref" viewBox="0 0 960 720"></svg></div>
+              <div class="bl-ref"><h4>原下半身动作 Lower Source</h4><svg id="bl-lower-ref" viewBox="0 0 960 720"></svg></div>
+            </div>
+            <div class="bl-channel">
+              <span class="is-blend">Pelvis / Legs / Foot-IK ← Lower</span>
+              <span class="is-up">Head / Face / Arms / Hand-IK / Handheld Props ← Upper</span>
+              <span class="is-blend">Spine Lean &amp; Yaw ← Blended</span>
+              <span>Scale / Torso / Ground trajectory ← Lower</span>
+            </div>
+            <div class="bl-film" id="bl-film"></div>
+          </section>
+          <aside class="bl-panel" id="bl-lower-panel"><h3>下半身动作 <span class="bl-badge">Lower</span></h3></aside>
+        </div>
+      </section>
     </main>
 
     <aside id="av-settings-wrap" class="av-settings-wrap">
@@ -88,5 +162,7 @@
   <script src="../adapters/renderers.js"></script>
   <script src="./settings.js"></script>
   <script src="./viewer.js"></script>
+  <script src="./blend-engine.js"></script>
+  <script src="./blend.js"></script>
 </body>
 </html>

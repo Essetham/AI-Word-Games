@@ -148,6 +148,91 @@ button { cursor: pointer; }
   .av-stage-head { align-items: flex-start; flex-direction: column; }
 }
 
+/* ---------- 上下半身融合台 (Upper × Lower Blend Studio) ---------- */
+.av-layout.is-blend-view { grid-template-columns: minmax(0, 1fr); }
+.av-layout.is-blend-view > .av-picker,
+.av-layout.is-blend-view > .av-settings-wrap { display: none; }
+.av-blend-panel { padding: 14px; }
+.bl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 12px; }
+.bl-head-title h2 { margin: 0; font-size: 21px; }
+.bl-head-title p { margin: 3px 0 0; color: var(--ink-soft); font-size: 12.5px; }
+.bl-presets { display: flex; flex-wrap: wrap; gap: 7px; flex: 1 1 420px; justify-content: flex-end; }
+.bl-chip, .bl-random {
+  border: 2px solid var(--line); border-radius: 999px; padding: 7px 12px;
+  background: #fffdf7; color: var(--ink); font-size: 12.5px; font-weight: 800;
+  box-shadow: 0 2px 0 rgba(38,61,74,.08); transition: transform .1s, border-color .15s;
+}
+.bl-chip:hover, .bl-random:hover { transform: translateY(-1px); border-color: var(--accent); }
+.bl-random { background: var(--accent); border-color: var(--accent); color: #fff9ee; }
+.bl-layout { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(520px, 2.6fr) minmax(200px, .8fr); gap: 12px; align-items: start; }
+.bl-panel { background: rgba(255,244,223,.9); border: 2px solid var(--line); border-radius: 16px; padding: 11px; }
+.bl-panel h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 9px; font-size: 16px; }
+.bl-badge { font-size: 10px; border-radius: 999px; padding: 2px 8px; background: var(--accent-2); color: var(--ink); }
+.bl-none-btn {
+  width: 100%; margin-bottom: 8px; padding: 8px; border-radius: 11px;
+  border: 2px solid #a6c5bd; background: #eef4f2; color: var(--ink); font-weight: 800; font-size: 12.5px;
+}
+.bl-none-btn.is-active { background: #2d8c9e; border-color: #2d8c9e; color: #fff; }
+.bl-mini-toggle { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+.bl-btn-grid { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 46vh; overflow: auto; padding-right: 2px; }
+.bl-group-title { font-size: 11.5px; font-weight: 900; color: #2d8c9e; margin: 8px 0 2px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.bl-group-title:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.bl-action-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left;
+  border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; background: #fffdf7; color: var(--ink);
+}
+.bl-action-btn strong { font-size: 12.5px; }
+.bl-zh { font-size: 11.5px; color: var(--ink-soft); }
+.bl-action-btn.is-active { background: var(--ink); border-color: var(--ink); color: #fff9ee; }
+.bl-action-btn.is-active .bl-zh { color: #ffe1bd; }
+.bl-badge-sm { font-size: 9.5px; border-radius: 999px; padding: 2px 6px; background: var(--cream); color: #59432d; white-space: nowrap; }
+.bl-action-btn.is-active .bl-badge-sm { background: var(--accent); color: #fff; }
+.bl-stage-wrap { background: rgba(255,253,247,.85); border: 2px solid var(--line); border-radius: 18px; padding: 12px; }
+.bl-stage-holder { position: relative; }
+#bl-stage { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; background: linear-gradient(#fffef9, #fff6e7); border: 1px solid var(--line); border-radius: 13px; }
+.bl-stage-badge {
+  position: absolute; left: 12px; top: 12px; max-width: calc(100% - 24px);
+  padding: 5px 10px; border-radius: 999px; border: 1px solid #e5caa6;
+  background: rgba(255,250,240,.9); font-size: 11.5px; font-weight: 800; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+}
+.bl-controls { display: grid; gap: 9px; margin-top: 10px; }
+.bl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; }
+.bl-inline { display: flex; align-items: center; gap: 6px; }
+.bl-inline select { border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 6px; background: #fff; color: var(--ink); }
+.bl-ctl { border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: #fff; color: var(--ink); font-weight: 800; font-size: 12.5px; }
+.bl-ctl.is-active, .bl-ctl.is-primary { background: #2d8c9e; border-color: #2d8c9e; color: #fff; }
+.bl-speeds { display: flex; gap: 5px; }
+.bl-scrub-zone { display: grid; grid-template-columns: 52px 1fr 46px; gap: 8px; align-items: center; font-size: 12.5px; }
+.bl-scrub { width: 100%; accent-color: var(--accent); }
+.bl-ticks { grid-column: 2; position: relative; height: 20px; border-bottom: 1px solid var(--line); }
+.bl-tick { position: absolute; width: 2px; height: 8px; bottom: 8px; background: var(--accent); }
+.bl-tick.is-lower { background: #2d8c9e; bottom: 0; }
+.bl-toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.bl-tog { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 12px; font-weight: 700; }
+.bl-tog input { accent-color: #2d8c9e; }
+.bl-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.bl-sliderbox { display: block; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 12px; font-weight: 700; }
+.bl-sliderbox b { float: right; color: #2d8c9e; font-variant-numeric: tabular-nums; }
+.bl-sliderbox input { width: 100%; accent-color: #2d8c9e; margin-top: 4px; }
+.bl-refs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.bl-ref { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 7px; }
+.bl-ref h4 { margin: 0 0 4px; font-size: 12px; color: #2d8c9e; }
+.bl-ref svg { display: block; width: 100%; aspect-ratio: 4 / 3; background: #fffaf0; border-radius: 8px; }
+.bl-channel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 11px; }
+.bl-channel span { padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); font-weight: 700; }
+.bl-channel .is-blend { background: #eef4f2; border-color: #a6c5bd; color: #286475; }
+.bl-channel .is-up { background: #fff0ea; border-color: #f0c3b4; color: #9b573f; }
+.bl-film { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+.bl-frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fffaf0; }
+.bl-frame svg { display: block; width: 100%; aspect-ratio: 4 / 3; }
+.bl-frame div { border-top: 1px solid var(--line); padding: 2px 4px; font-size: 10.5px; font-weight: 800; color: var(--ink-soft); text-align: center; }
+@media (max-width: 1180px) {
+  .bl-layout { grid-template-columns: minmax(0, 1fr); }
+  .bl-stage-wrap { order: -1; }
+  .bl-btn-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 30vh; }
+}
+
 </style>
 </head>
 <body>
@@ -156,12 +241,13 @@ button { cursor: pointer; }
       <div class="av-logo">动</div>
       <div class="av-title-wrap">
         <h1>动作仓库查看器</h1>
-        <p>59 个共享动作 · 离线单文件 · 节奏 / Q弹 / 拖影实验台</p>
+        <p>59 个共享动作 · 离线单文件 · 节奏 / Q弹 / 拖影 / 上下半身融合</p>
       </div>
     </div>
     <nav class="av-view-tabs" aria-label="查看模式">
       <button class="av-view-tab is-active" type="button" data-view="stage">单动作精看</button>
       <button class="av-view-tab" type="button" data-view="grid">全部动作网格</button>
+      <button class="av-view-tab" type="button" data-view="blend">上下半身融合</button>
     </nav>
   </header>
 
@@ -209,6 +295,79 @@ button { cursor: pointer; }
           <p id="av-grid-count">0 个动作</p>
         </div>
         <div id="av-action-grid" class="av-action-grid"></div>
+      </section>
+
+      <section id="av-blend-panel" class="av-panel av-blend-panel av-hidden">
+        <div class="bl-head">
+          <div class="bl-head-title">
+            <h2>上下半身融合台</h2>
+            <p>Upper × Lower Blend Studio · 上半身动作 × 下半身动作</p>
+          </div>
+          <div id="bl-presets" class="bl-presets"></div>
+        </div>
+        <div class="bl-layout">
+          <aside class="bl-panel" id="bl-upper-panel"><h3>上半身动作 <span class="bl-badge">Upper</span></h3></aside>
+          <section class="bl-stage-wrap">
+            <div class="bl-stage-holder">
+              <svg id="bl-stage" viewBox="0 0 960 720" role="img" aria-label="上下半身融合动画"></svg>
+              <div class="bl-stage-badge" id="bl-stage-badge"></div>
+            </div>
+            <div class="bl-controls">
+              <div class="bl-row">
+                <button class="bl-ctl is-primary" id="bl-play" type="button">暂停 Pause</button>
+                <button class="bl-ctl" id="bl-restart" type="button">↺ 重播</button>
+                <span>速度</span><div id="bl-speeds" class="bl-speeds"></div>
+                <span>节奏</span>
+                <button class="bl-ctl is-active" id="bl-sync" type="button">同步相位 Sync</button>
+                <button class="bl-ctl" id="bl-independent" type="button">独立节奏 Independent</button>
+              </div>
+              <div class="bl-scrub-zone">
+                <b>时间轴</b>
+                <input class="bl-scrub" id="bl-scrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="融合时间轴">
+                <span id="bl-pct">0%</span>
+                <div class="bl-ticks" id="bl-ticks"></div>
+              </div>
+              <div class="bl-row">
+                <span>皮肤</span>
+                <button class="bl-ctl is-active" type="button" data-bl-skin="hero">hero 角色</button>
+                <button class="bl-ctl" type="button" data-bl-skin="stick">stick 火柴人</button>
+                <label class="bl-inline">朝向策略
+                  <select id="bl-yaw-mode">
+                    <option value="auto">auto 自动</option>
+                    <option value="lower">lower 跟随下半身</option>
+                    <option value="upper">upper 跟随上半身</option>
+                  </select>
+                </label>
+              </div>
+              <div class="bl-toggles">
+                <label class="bl-tog"><input type="checkbox" id="bl-loop" checked> 循环 Loop</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-treadmill"> 原地跑步机 Treadmill</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-upper-props" checked> 上半身道具</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-lower-props" checked> 下半身道具</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-scene-props"> 场景背景道具</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-fx" checked> 特效 FX</label>
+                <label class="bl-tog"><input type="checkbox" id="bl-auto-mirror" checked> 自动对齐朝向</label>
+              </div>
+              <div class="bl-sliders">
+                <label class="bl-sliderbox">上半身前倾权重 <b id="bl-ulw-v">0.85</b><input id="bl-upper-lean" type="range" min="0" max="1.2" step="0.01" value="0.85"></label>
+                <label class="bl-sliderbox">下半身前倾权重 <b id="bl-llw-v">0.75</b><input id="bl-lower-lean" type="range" min="0" max="1.2" step="0.01" value="0.75"></label>
+                <label class="bl-sliderbox">上半身幅度 <b id="bl-amp-v">1.00</b><input id="bl-amp" type="range" min="0.3" max="1" step="0.01" value="1"></label>
+              </div>
+            </div>
+            <div class="bl-refs">
+              <div class="bl-ref"><h4>原上半身动作 Upper Source</h4><svg id="bl-upper-ref" viewBox="0 0 960 720"></svg></div>
+              <div class="bl-ref"><h4>原下半身动作 Lower Source</h4><svg id="bl-lower-ref" viewBox="0 0 960 720"></svg></div>
+            </div>
+            <div class="bl-channel">
+              <span class="is-blend">Pelvis / Legs / Foot-IK ← Lower</span>
+              <span class="is-up">Head / Face / Arms / Hand-IK / Handheld Props ← Upper</span>
+              <span class="is-blend">Spine Lean &amp; Yaw ← Blended</span>
+              <span>Scale / Torso / Ground trajectory ← Lower</span>
+            </div>
+            <div class="bl-film" id="bl-film"></div>
+          </section>
+          <aside class="bl-panel" id="bl-lower-panel"><h3>下半身动作 <span class="bl-badge">Lower</span></h3></aside>
+        </div>
       </section>
     </main>
 
@@ -5077,7 +5236,8 @@ button { cursor: pointer; }
       subtitle: $('#av-action-subtitle'), loopSwitch: $('#av-loop-switch'), play: $('#av-play'), replay: $('#av-replay'),
       replayBig: $('#av-replay-big'), endOverlay: $('#av-end-overlay'), scrubber: $('#av-scrubber'), readout: $('#av-progress-readout'),
       keyStrip: $('#av-key-strip'), meta: $('#av-meta'), grid: $('#av-action-grid'), gridCount: $('#av-grid-count'),
-      settings: $('#av-settings'), settingsWrap: $('#av-settings-wrap'), settingsToggle: $('#av-settings-toggle')
+      settings: $('#av-settings'), settingsWrap: $('#av-settings-wrap'), settingsToggle: $('#av-settings-toggle'),
+      blendPanel: $('#av-blend-panel'), layout: $('.av-layout')
     };
     if (!nodes.stageSvg || !nodes.list || !window.ActionViewerSettings) return;
     const store = settingsApi.createSettingsStore(null, 'action-viewer-settings-v1');
@@ -5203,8 +5363,15 @@ button { cursor: pointer; }
       state.view = view;
       nodes.stagePanel.classList.toggle('av-hidden', view !== 'stage');
       nodes.gridPanel.classList.toggle('av-hidden', view !== 'grid');
+      if (nodes.blendPanel) nodes.blendPanel.classList.toggle('av-hidden', view !== 'blend');
+      if (nodes.layout) nodes.layout.classList.toggle('is-blend-view', view === 'blend');
       for (const tab of document.querySelectorAll('.av-view-tab')) tab.classList.toggle('is-active', tab.dataset.view === view);
       if (view === 'grid') renderGrid();
+      const blend = root.ActionViewerBlend;
+      if (blend) {
+        if (view === 'blend') blend.activate();
+        else blend.deactivate();
+      }
     }
     function restart() {
       state.progress = 0;
@@ -5285,7 +5452,7 @@ button { cursor: pointer; }
       advance(dt);
       state.gridProgress = state.progress;
       if (state.view === 'stage') renderStage();
-      else paintGrid(false);
+      else if (state.view === 'grid') paintGrid(false);
       requestAnimationFrame(frame);
     }
 
@@ -5305,6 +5472,497 @@ button { cursor: pointer; }
       else boot();
     }
   }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+(function (root) {
+  'use strict';
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const repo = isNode ? {
+    rig: require('../motion/rig.js'),
+    sample: require('../motion/sample.js'),
+    keyposes: require('../actions/keyframes.js'),
+    props: require('../kits/props.js'),
+    fx: require('../kits/fx.js')
+  } : root.ActionRepo;
+  const rig = repo.rig, sample = repo.sample, kp = repo.keyposes, propsKit = repo.props, fxKit = repo.fx;
+const PI=Math.PI;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const worldAngle=(from,to)=>Math.atan2(to.x-from.x,to.y-from.y)*180/PI;
+const UPPER_CORE=['eat','drink','sing','listen','look','see','cut','kiss','thank','start'];
+const UPPER_SCENE=['draw','wash','clean','find','give','hug','welcome','open','close','help','lose','watch'];
+const LOWER_CORE=['walk','run','jump','kick','stop','sit','stand','ride','go','come'];
+const LOWER_FULL=['dig','play','fly','roll','swim','sleep','wake-up'];
+const ZH={eat:'吃',drink:'喝',sing:'唱歌',listen:'听',look:'看',see:'看见',cut:'剪',kiss:'亲吻',thank:'感谢',start:'开始',draw:'画画',wash:'洗',clean:'打扫',find:'找到',give:'给',hug:'拥抱',welcome:'欢迎',open:'打开',close:'关上',help:'帮助',lose:'丢失',watch:'观看',walk:'走',run:'跑',jump:'跳',kick:'踢',stop:'停下',sit:'坐',stand:'站',ride:'骑',go:'去',come:'来',dig:'挖',play:'荡秋千',fly:'飞',roll:'滚动',swim:'游泳',sleep:'睡觉','wake-up':'醒来'};
+const PURE_UPPER=['eat','drink','sing','cut','kiss','clean','give','lose'];
+const SCENE_UPPER=['draw','find','watch','wash','listen','look','see','open','close','welcome','start'];
+function neutralSample(){return {id:'neutral',pose:rig.pose({ground:true}),friend:null,props:{},fx:[]};}
+function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
+function lastTime(id){const keys=kp.KEYFRAMES[id].keys;return keys[keys.length-1].t;}
+function yawOf(poseL,poseU,effectiveYawU,upperId,mode){
+ const dirL=Math.sin(poseL.yaw*PI/180);
+ if(mode==='lower')return poseL.yaw;
+ if(mode==='upper')return effectiveYawU;
+ if(Math.abs(dirL)>=.3){
+   const blended=poseL.yaw+rig.normalizeYaw(effectiveYawU-poseL.yaw)*.22;
+   return Math.abs(Math.sin(blended*PI/180))>=.7?blended:poseL.yaw;
+ }
+ return upperId==='none'?poseL.yaw:effectiveYawU;
+}
+function blendActions(upperId,tU,lowerId,tL,opts){
+ opts=Object.assign({autoMirror:true,lowerLeanWeight:.75,upperLeanWeight:.85,upperAmp:1,yawMode:'auto',treadmill:false,showUpperProps:true,showLowerProps:true,showSceneProps:false,showFx:true},opts||{});
+ const sampleU=upperId==='none'?neutralSample():sample.sampleAction(upperId,tU);
+ const sampleL=lowerId==='none'?neutralSample():sample.sampleAction(lowerId,tL);
+ const poseU=sampleU.pose,poseL=sampleL.pose;
+ const skU=rig.skeleton(poseU),skL=rig.skeleton(poseL);
+ const dirU=Math.sin(poseU.yaw*PI/180),dirL=Math.sin(poseL.yaw*PI/180);
+ const mirrorU=!!(opts.autoMirror&&Math.abs(dirU)>=.3&&Math.abs(dirL)>=.3&&Math.sign(dirU)!==Math.sign(dirL));
+ const effectiveYawU=mirrorU?rig.normalizeYaw(-poseU.yaw):poseU.yaw;
+ const yaw=yawOf(poseL,poseU,effectiveYawU,upperId,opts.yawMode);
+ const effectiveLeanU=mirrorU?-poseU.lean:poseU.lean;
+ const lean=clamp(poseL.lean*opts.lowerLeanWeight+effectiveLeanU*opts.upperLeanWeight,-38,45);
+ let x=poseL.x,dxTread=0;
+ if(opts.treadmill&&lowerId!=='none'){
+   const keys=kp.KEYFRAMES[lowerId].keys;
+   const baseX0=keys&&keys[0]&&keys[0].pose?keys[0].pose.x:480;
+   dxTread=x-baseX0;x-=dxTread;
+ }
+ const targets={};
+ for(const nm of ['leftFoot','rightFoot'])if(poseL.targets&&poseL.targets[nm])targets[nm]={x:poseL.targets[nm].x-dxTread,y:poseL.targets[nm].y};
+ const ikSide={};
+ if(poseL.ikSide)for(const nm of ['leftFoot','rightFoot'])if(poseL.ikSide[nm])ikSide[nm]=poseL.ikSide[nm];
+ const blendedPose={
+   x,y:poseL.y,scale:poseL.scale,yaw,lean,rotation:poseL.rotation,torso:poseL.torso,ground:false,
+   head:{tilt:(mirrorU?-poseU.head.tilt:poseU.head.tilt)*opts.upperAmp,yaw:(mirrorU?-poseU.head.yaw:poseU.head.yaw)*opts.upperAmp},
+   face:clone(upperId==='none'?poseL.face:poseU.face),
+   arms:{left:clone(poseL.arms.left),right:clone(poseL.arms.right)},
+   legs:{left:clone(poseL.legs.left),right:clone(poseL.legs.right)},
+   targets,ikSide,layer:{}
+ };
+ for(const nm of ['leftLeg','rightLeg'])if(poseL.layer&&poseL.layer[nm])blendedPose.layer[nm]=poseL.layer[nm];
+ let skB=rig.skeleton(blendedPose);
+ for(const side of ['left','right']){
+   const srcSide=mirrorU?(side==='left'?'right':'left'):side;
+   const aw=worldAngle(skU[srcSide+'Shoulder'],skU[srcSide+'Elbow']);
+   const al=worldAngle(skU[srcSide+'Elbow'],skU[srcSide+'Hand']);
+   let upperRel=rig.normalizeYaw(aw+skU.upper),lowerRel=rig.normalizeYaw(al-aw);
+   if(mirrorU){upperRel=-upperRel;lowerRel=-lowerRel;}
+   const rest=side==='left'?[-14,-6]:[14,6],amp=opts.upperAmp;
+   upperRel=rest[0]+rig.normalizeYaw(upperRel-rest[0])*amp;
+   lowerRel=rest[1]+rig.normalizeYaw(lowerRel-rest[1])*amp;
+   const srcArm=poseU.arms[srcSide];
+   blendedPose.arms[side]={upper:[upperRel,srcArm.upper[1]],lower:[lowerRel,srcArm.lower[1]],hand:srcArm.hand};
+   if(poseU.targets&&poseU.targets[srcSide+'Hand']&&amp>=.99){
+     skB=rig.skeleton(blendedPose);
+     const kU=poseU.scale||1,kB=blendedPose.scale||1;
+     const rel=rig.rot({x:(skU[srcSide+'Hand'].x-skU.shoulder.x)/kU,y:(skU[srcSide+'Hand'].y-skU.shoulder.y)/kU},-skU.upper);
+     if(mirrorU)rel.x=-rel.x;
+     const mapped=rig.rot(rel,skB.upper);
+     const rawTarget={x:skB.shoulder.x+kB*mapped.x,y:skB.shoulder.y+kB*mapped.y};
+     const anchor=skB[side+'Shoulder'];
+     const a=rig.BASE.upper*srcArm.upper[1]*kB,b=rig.BASE.fore*srcArm.lower[1]*kB;
+     const dmin=Math.sqrt(a*a+b*b-2*a*b*Math.cos(15*PI/180)),dmax=a+b-.01;
+     let dx=rawTarget.x-anchor.x,dy=rawTarget.y-anchor.y,d=Math.hypot(dx,dy);
+     if(d<1e-9){dx=1;dy=0;d=1;}
+     const rr=clamp(d,dmin,dmax);
+     blendedPose.targets[side+'Hand']={x:anchor.x+dx/d*rr,y:anchor.y+dy/d*rr};
+     if(poseU.ikSide&&poseU.ikSide[srcSide+'Hand'])blendedPose.ikSide[side+'Hand']=mirrorU?-poseU.ikSide[srcSide+'Hand']:poseU.ikSide[srcSide+'Hand'];
+   }
+   const armKey=side+'Arm',srcArmKey=srcSide+'Arm';
+   if(poseU.layer&&poseU.layer[srcArmKey])blendedPose.layer[armKey]=poseU.layer[srcArmKey];
+ }
+ const finalSk=rig.skeleton(blendedPose);
+ return {pose:blendedPose,sk:finalSk,sampleU,sampleL,skU,skL,mirrorU,effectiveYawU,yaw,lean,dxTread,opts,upperId,lowerId,tU,tL};
+}
+function remapUpperPoint(pt,skU,skB,kU,kB,mirrorU){
+ const rel=rig.rot({x:(pt.x-skU.shoulder.x)/kU,y:(pt.y-skU.shoulder.y)/kU},-skU.upper);
+ if(mirrorU)rel.x=-rel.x;
+ const mapped=rig.rot(rel,skB.upper);
+ return {x:skB.shoulder.x+kB*mapped.x,y:skB.shoulder.y+kB*mapped.y};
+}
+function remappedUpperProps(result){
+ const src=clone(result.sampleU.props||{}),out={...src};
+ if(!result.sampleU.pose||result.upperId==='none')return out;
+ const kU=result.sampleU.pose.scale||1,kB=result.pose.scale||1;
+ const map=p=>remapUpperPoint(p,result.skU,result.sk,kU,kB,result.mirrorU);
+ if(src.bear&&typeof src.bear==='object')out.bear={...src.bear,...map(src.bear)};
+ if(src.broom&&typeof src.broom==='object'){
+   const q=map(src.broom);out.broom={...src.broom,...q,a:(src.broom.a||0)+(result.sk.upper-result.skU.upper)*(result.mirrorU?-1:1)};
+   if(!result.opts.showSceneProps){delete out.dirt;delete out.sheen;}
+ }
+ if(Array.isArray(src.at)){
+   const q=map({x:src.at[0],y:src.at[1]});out.at=[q.x,q.y];out.at.x=q.x;out.at.y=q.y;
+ }else if(src.at&&typeof src.at==='object')out.at={...src.at,...map(src.at)};
+ return out;
+}
+function unshiftedHeroSkeleton(result){
+ if(!result.dxTread)return result.sk;
+ const targets={};
+ for(const [nm,pt] of Object.entries(result.pose.targets||{}))targets[nm]={...pt,x:pt.x+result.dxTread};
+ return rig.skeleton({...result.pose,x:result.pose.x+result.dxTread,targets});
+}
+function lowerPropsSvg(result,uidPrefix){
+ if(!result.opts.showLowerProps||result.lowerId==='none')return {back:'',front:''};
+ const uid=(uidPrefix||'stage')+'-lo-'+result.lowerId;
+ return propsKit.propsFor(result.lowerId,result.sampleL.props||{}, {hero:unshiftedHeroSkeleton(result),friend:null,uid,theme:'hero'});
+}
+function sceneHandheldSvg(id,p,H){
+ const n=rig.n,ink='#263d4a';let front='';
+ if(id==='draw'&&p.pencil==='hand')front+=`<path d="M${n(H.rightHand.x)} ${n(H.rightHand.y)} l-22 -16" fill="none" stroke="#397b8c" stroke-width="9" stroke-linecap="round"/>`;
+ if(id==='find'){
+   if(p.magnifier)front+=`<g transform="translate(${n(H.rightHand.x)} ${n(H.rightHand.y)}) rotate(25)"><circle cx="0" cy="-26" r="26" fill="#dff3ff" stroke="${ink}" stroke-width="6"/><path d="M0 0 V50" fill="none" stroke="#8b6244" stroke-width="9" stroke-linecap="round"/></g>`;
+   if(p.star==='raised')front+=`<g transform="translate(${n(H.rightHand.x)} ${n(H.rightHand.y-30)}) scale(1.3)"><path d="M0 -26 L7 -8 L26 -8 L11 4 L17 24 L0 12 L-17 24 L-11 4 L-26 -8 L-7 -8Z" fill="#ffd66d" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/></g>`;
+ }
+ if(id==='watch'){
+   if(p.popcorn==='hand')front+=`<g transform="translate(${n(H.rightHand.x)} ${n(H.rightHand.y)})"><rect x="-22" y="-6" width="44" height="36" rx="4" fill="#ef8f6a" stroke="${ink}" stroke-width="3"/><circle cx="-10" cy="-12" r="8" fill="#fff8e8" stroke="${ink}" stroke-width="2"/><circle cx="4" cy="-18" r="8" fill="#fff8e8" stroke="${ink}" stroke-width="2"/><circle cx="12" cy="-8" r="7" fill="#fff8e8" stroke="${ink}" stroke-width="2"/></g>`;
+   if(p.remote==='hand')front+=`<g transform="translate(${n(H.rightHand.x)} ${n(H.rightHand.y)}) rotate(60)"><rect x="-7" y="-16" width="14" height="34" rx="3" fill="#56697a" stroke="${ink}" stroke-width="3"/></g>`;
+ }
+ if(id==='wash'){
+   if(p.foam)for(const side of ['left','right'])front+=`<circle cx="${n(H[side+'Hand'].x)}" cy="${n(H[side+'Hand'].y)}" r="12" fill="#fff" stroke="${ink}" stroke-width="3" opacity=".92"/><circle cx="${n(H[side+'Hand'].x+10)}" cy="${n(H[side+'Hand'].y-9)}" r="7" fill="#fff" stroke="#7fd0ff" stroke-width="2"/>`;
+   if(p.dirt)for(const side of ['left','right'])front+=`<circle cx="${n(H[side+'Hand'].x-4)}" cy="${n(H[side+'Hand'].y+2)}" r="6" fill="#8b6a4a"/><circle cx="${n(H[side+'Hand'].x+5)}" cy="${n(H[side+'Hand'].y-4)}" r="5" fill="#8b6a4a"/>`;
+ }
+ return {back:'',front};
+}
+function upperPropsSvg(result,uidPrefix){
+ if(!result.opts.showUpperProps||result.upperId==='none')return {back:'',front:''};
+ const props=remappedUpperProps(result);
+ const uid=(uidPrefix||'stage')+'-up-'+result.upperId;
+ const rendered=propsKit.propsFor(result.upperId,props,{hero:result.sk,friend:null,uid,theme:'hero'});
+ if(PURE_UPPER.includes(result.upperId)||result.opts.showSceneProps)return rendered;
+ return sceneHandheldSvg(result.upperId,props,result.sk);
+}
+function offsetUpperFx(result){
+ if(!result.opts.showFx||result.upperId==='none')return '';
+ const du={x:result.sk.head.x-result.skU.head.x,y:result.sk.head.y-result.skU.head.y};
+ const list=(result.sampleU.fx||[]).map(f=>{
+   const q={...f};
+   if(Number.isFinite(q.x)&&Number.isFinite(q.y)){
+     const localX=result.mirrorU?result.skU.head.x-q.x:q.x-result.skU.head.x;
+     q.x=result.skU.head.x+localX+du.x;q.y=q.y+du.y;
+     if(result.mirrorU)q.a=-(q.a||0);
+   }
+   return q;
+ });
+ return fxKit.fxSvg(list,{friend:null});
+}
+function lowerFxSvg(result){
+ if(!result.opts.showFx||result.lowerId==='none')return '';
+ const list=(result.sampleL.fx||[]).map(f=>({...f,x:Number.isFinite(f.x)?f.x-result.dxTread:f.x}));
+ return fxKit.fxSvg(list,{friend:null});
+}
+function groundSvg(dx,on){
+ if(!on)return '<path d="M120 678 H840" fill="none" stroke="#e7c9a6" stroke-width="5" stroke-linecap="round"/>';
+ let out='<path d="M120 678 H840" fill="none" stroke="#e7c9a6" stroke-width="5" stroke-linecap="round"/>';
+ const phase=-(dx%90);
+ for(let x=phase;x<980;x+=90)out+=`<path d="M${rig.n(x)} 690 h44" fill="none" stroke="#cfb391" stroke-width="4" stroke-linecap="round" opacity=".65"/>`;
+ return out;
+}
+function blendBody(result,skin,uidPrefix){
+ skin=skin||'hero';
+ uidPrefix=uidPrefix||'stage';
+ const lp=lowerPropsSvg(result,uidPrefix),up=upperPropsSvg(result,uidPrefix);
+ const shift=result.dxTread?` transform="translate(${rig.n(-result.dxTread)} 0)"`:'';
+ const lowerBack=lp.back?`<g${shift}>${lp.back}</g>`:'',lowerFront=lp.front?`<g${shift}>${lp.front}</g>`:'';
+ return groundSvg(result.dxTread,result.opts.treadmill)+lowerBack+(up.back||'')+rig.drawFigure(result.pose,skin,'all')+lowerFront+(up.front||'')+offsetUpperFx(result)+lowerFxSvg(result);
+}
+const api={UPPER_CORE,UPPER_SCENE,LOWER_CORE,LOWER_FULL,ZH,PURE_UPPER,SCENE_UPPER,neutralSample,lastTime,blendActions,blendBody,remappedUpperProps,lowerPropsSvg,upperPropsSvg,offsetUpperFx,lowerFxSvg};
+  if (isNode) module.exports = api;
+  else root.BlendEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+(function (root) {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  const repo = root.ActionRepo;
+  const BE = root.BlendEngine;
+  if (!repo || !BE) return;
+  const kp = repo.keyposes, sample = repo.sample, rig = repo.rig, composer = repo.composer;
+  const $ = id => document.getElementById(id);
+  const CYCLE = 2.4;
+  const state = { upper: 'eat', lower: 'walk', playing: true, speed: 1, playhead: 0, timing: 'sync', skin: 'hero', loop: true };
+  const PRESETS = [
+    ['eat', 'walk', '边走边吃'], ['drink', 'run', '边跑边喝'], ['sing', 'jump', '边跳边唱'],
+    ['look', 'ride', '骑车远望'], ['listen', 'walk', '边走边听'], ['eat', 'sit', '坐着吃'],
+    ['kiss', 'jump', '跳起亲小熊'], ['cut', 'walk', '边走边剪'], ['drink', 'kick', '边喝边踢'],
+    ['thank', 'stop', '急刹鞠躬']
+  ];
+  const NAT_DUR = { run: 1.4, walk: 1.9, jump: 1.7, stop: 1.7, kick: 1.8, ride: 1.6, roll: 2.1, fly: 2.2, swim: 2.0 };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function baseOf(id) { return kp.KEYFRAMES[id] && kp.KEYFRAMES[id].loopOf ? kp.KEYFRAMES[id].loopOf : id; }
+  function zhOf(id) { return BE.ZH[baseOf(id)] || ''; }
+  function name(id) {
+    if (id === 'none') return '无';
+    return `${id} ${zhOf(id)}${id !== baseOf(id) ? '（循环）' : ''}`;
+  }
+  function keyMax(id) { return id === 'none' ? 0 : BE.lastTime(id); }
+  function timeFor(id, phase) { return id === 'none' ? 0 : keyMax(id) * phase; }
+
+  function opts() {
+    return {
+      autoMirror: $('bl-auto-mirror').checked,
+      treadmill: $('bl-treadmill').checked,
+      showUpperProps: $('bl-upper-props').checked,
+      showLowerProps: $('bl-lower-props').checked,
+      showSceneProps: $('bl-scene-props').checked,
+      showFx: $('bl-fx').checked,
+      upperLeanWeight: +$('bl-upper-lean').value,
+      lowerLeanWeight: +$('bl-lower-lean').value,
+      upperAmp: +$('bl-amp').value,
+      yawMode: $('bl-yaw-mode').value
+    };
+  }
+  function phases() {
+    if (state.timing === 'sync') {
+      const p = (state.playhead / CYCLE) % 1;
+      return [p, p];
+    }
+    const du = NAT_DUR[state.upper] || 2.8, dl = NAT_DUR[state.lower] || 2.8;
+    return [(state.playhead / du) % 1, (state.playhead / dl) % 1];
+  }
+  function currentBlend() {
+    const [pu, pl] = phases();
+    return BE.blendActions(state.upper, timeFor(state.upper, pu) || 0, state.lower, timeFor(state.lower, pl) || 0, opts());
+  }
+  function activeKeyLabel(id, t) {
+    if (id === 'none') return 'neutral 默认站立';
+    const keys = kp.KEYFRAMES[id].keys;
+    let i = 0;
+    while (i + 1 < keys.length && t >= keys[i + 1].t) i++;
+    const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
+    return a === b ? (a.label || a.id) : `${a.label || a.id} → ${b.label || b.id}`;
+  }
+  function renderMain() {
+    const b = currentBlend();
+    $('bl-stage').innerHTML = BE.blendBody(b, state.skin, 'stage');
+    $('bl-stage-badge').textContent = `${name(state.upper)} × ${name(state.lower)} · ${activeKeyLabel(state.upper, b.tU)} / ${activeKeyLabel(state.lower, b.tL)}${b.mirrorU ? ' · mirrored' : ''}`;
+  }
+  function sourceSvg(id, t, label) {
+    if (id === 'none') return '<text x="480" y="350" text-anchor="middle" font-size="26" fill="#7a8c99">无（默认站立）</text>';
+    const key = sample.sampleAction(id, t);
+    return composer.keyBody(id, key, state.skin, id + '-' + label, { hideGround: false });
+  }
+  function renderRefs() {
+    const [pu, pl] = phases();
+    $('bl-upper-ref').innerHTML = sourceSvg(state.upper, timeFor(state.upper, pu) || 0, 'u');
+    $('bl-lower-ref').innerHTML = sourceSvg(state.lower, timeFor(state.lower, pl) || 0, 'l');
+  }
+  function renderFilm() {
+    $('bl-film').innerHTML = [0, .18, .36, .54, .72, .9].map((p, i) => {
+      const b = BE.blendActions(state.upper, timeFor(state.upper, p) || 0, state.lower, timeFor(state.lower, p) || 0, opts());
+      return `<div class="bl-frame"><svg viewBox="0 0 960 720">${BE.blendBody(b, state.skin, 'f' + i)}</svg><div>${Math.round(p * 100)}%</div></div>`;
+    }).join('');
+  }
+  function render() { renderMain(); renderRefs(); }
+  function renderWithFilm() { render(); renderFilm(); }
+
+  function makeActionButton(id, kind) {
+    const btn = document.createElement('button');
+    btn.className = 'bl-action-btn';
+    btn.dataset.id = id;
+    btn.dataset.kind = kind;
+    const tier = (kind === 'upper' ? BE.UPPER_CORE : BE.LOWER_CORE).includes(id) ? 'core 易融合' : (kind === 'upper' ? 'scene 场景上肢' : 'full 全身/姿态');
+    btn.innerHTML = `<span><strong>${esc(id)}</strong> <span class="bl-zh">${esc(zhOf(id))}</span></span><span class="bl-badge-sm">${tier}</span>`;
+    btn.onclick = () => { state[kind] = id; markActive(); updateTicks(); renderWithFilm(); };
+    return btn;
+  }
+  function selector(panelId, kind, core, scene, coreTitle, sceneTitle) {
+    const panel = $(panelId);
+    panel.querySelectorAll('.bl-dynamic').forEach(x => x.remove());
+    const wrap = document.createElement('div');
+    wrap.className = 'bl-dynamic';
+    const none = document.createElement('button');
+    none.className = 'bl-none-btn' + (state[kind] === 'none' ? ' is-active' : '');
+    none.textContent = '无（默认站立）';
+    none.onclick = () => { state[kind] = 'none'; markActive(); updateTicks(); renderWithFilm(); };
+    wrap.appendChild(none);
+    const showAll = document.createElement('label');
+    showAll.className = 'bl-mini-toggle';
+    showAll.innerHTML = '<input type="checkbox" class="bl-all-toggle"> 显示全部动作';
+    wrap.appendChild(showAll);
+    const grid = document.createElement('div');
+    grid.className = 'bl-btn-grid';
+    wrap.appendChild(grid);
+    function fill(ids) { ids.forEach(id => grid.appendChild(makeActionButton(id, kind))); }
+    function grouped() {
+      grid.innerHTML = '';
+      const add = (title, ids) => {
+        const h = document.createElement('div');
+        h.className = 'bl-group-title';
+        h.textContent = title;
+        grid.appendChild(h);
+        fill(ids);
+      };
+      add(coreTitle, core);
+      add(sceneTitle, scene);
+    }
+    grouped();
+    showAll.querySelector('input').onchange = e => {
+      grid.innerHTML = '';
+      if (e.target.checked) {
+        const h = document.createElement('div');
+        h.className = 'bl-group-title';
+        h.textContent = `全部动作 All ${Object.keys(kp.KEYFRAMES).length}`;
+        grid.appendChild(h);
+        fill(Object.keys(kp.KEYFRAMES));
+      } else grouped();
+      markActive();
+    };
+    panel.appendChild(wrap);
+  }
+  function markActive() {
+    document.querySelectorAll('.bl-action-btn').forEach(b => b.classList.toggle('is-active', state[b.dataset.kind] === b.dataset.id));
+    document.querySelectorAll('.bl-none-btn').forEach((b, i) => b.classList.toggle('is-active', (i ? state.lower : state.upper) === 'none'));
+  }
+  function updateTicks() {
+    const el = $('bl-ticks');
+    el.innerHTML = '';
+    const add = (id, cls) => {
+      if (id === 'none') return;
+      const max = keyMax(id);
+      for (const k of kp.KEYFRAMES[id].keys) {
+        const s = document.createElement('span');
+        s.className = 'bl-tick ' + cls;
+        s.style.left = (k.t / max * 100) + '%';
+        s.title = `${id}: ${k.label || k.id}`;
+        el.appendChild(s);
+      }
+    };
+    add(state.upper, 'is-upper');
+    add(state.lower, 'is-lower');
+  }
+  function updatePlayBtn() { $('bl-play').textContent = state.playing ? '暂停 Pause' : '播放 Play'; }
+
+  function setupPresets() {
+    const box = $('bl-presets');
+    PRESETS.forEach(([u, l, label]) => {
+      const b = document.createElement('button');
+      b.className = 'bl-chip';
+      b.textContent = `${u} + ${l} ${label}`;
+      b.onclick = () => { state.upper = u; state.lower = l; state.playhead = 0; state.playing = true; updatePlayBtn(); markActive(); updateTicks(); renderWithFilm(); };
+      box.appendChild(b);
+    });
+    const r = document.createElement('button');
+    r.className = 'bl-random';
+    r.textContent = '🎲 随机组合';
+    r.onclick = () => {
+      const up = [...BE.UPPER_CORE, ...BE.UPPER_SCENE], lo = [...BE.LOWER_CORE, ...BE.LOWER_FULL];
+      state.upper = up[Math.floor(Math.random() * up.length)];
+      state.lower = lo[Math.floor(Math.random() * lo.length)];
+      state.playhead = 0;
+      state.playing = true;
+      updatePlayBtn();
+      markActive();
+      updateTicks();
+      renderWithFilm();
+    };
+    box.appendChild(r);
+  }
+  function setupControls() {
+    $('bl-play').onclick = () => {
+      if (!state.playing && state.playhead >= CYCLE) state.playhead = 0;
+      state.playing = !state.playing;
+      updatePlayBtn();
+    };
+    $('bl-restart').onclick = () => { state.playhead = 0; state.playing = true; updatePlayBtn(); render(); };
+    [0.25, 0.5, 1, 1.5].forEach(v => {
+      const b = document.createElement('button');
+      b.className = 'bl-ctl' + (v === 1 ? ' is-active' : '');
+      b.textContent = v + '×';
+      b.onclick = () => {
+        state.speed = v;
+        document.querySelectorAll('#bl-speeds .bl-ctl').forEach(x => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+      };
+      $('bl-speeds').appendChild(b);
+    });
+    $('bl-sync').onclick = () => {
+      state.timing = 'sync';
+      $('bl-sync').classList.add('is-active');
+      $('bl-independent').classList.remove('is-active');
+    };
+    $('bl-independent').onclick = () => {
+      state.timing = 'independent';
+      $('bl-independent').classList.add('is-active');
+      $('bl-sync').classList.remove('is-active');
+    };
+    $('bl-scrub').oninput = e => {
+      state.playhead = (+e.target.value / 100) * CYCLE;
+      state.playing = false;
+      updatePlayBtn();
+      render();
+    };
+    document.querySelectorAll('[data-bl-skin]').forEach(b => {
+      b.onclick = () => {
+        state.skin = b.dataset.blSkin;
+        document.querySelectorAll('[data-bl-skin]').forEach(x => x.classList.toggle('is-active', x === b));
+        renderWithFilm();
+      };
+    });
+    [['bl-upper-lean', 'bl-ulw-v'], ['bl-lower-lean', 'bl-llw-v'], ['bl-amp', 'bl-amp-v']].forEach(([id, out]) => {
+      $(id).oninput = () => { $(out).textContent = (+$(id).value).toFixed(2); renderWithFilm(); };
+    });
+    ['bl-treadmill', 'bl-upper-props', 'bl-lower-props', 'bl-scene-props', 'bl-fx', 'bl-auto-mirror'].forEach(id => { $(id).onchange = renderWithFilm; });
+    $('bl-yaw-mode').onchange = renderWithFilm;
+    $('bl-loop').onchange = e => {
+      state.loop = e.target.checked;
+      if (state.loop && state.playhead >= CYCLE) { state.playhead = 0; state.playing = true; updatePlayBtn(); }
+    };
+  }
+
+  let last = 0, raf = 0, active = false;
+  function frame(now) {
+    if (!active) return;
+    if (!last) last = now;
+    const dt = Math.min(.08, (now - last) / 1000);
+    last = now;
+    if (state.playing) {
+      state.playhead += dt * state.speed;
+      if (!state.loop && state.playhead >= CYCLE) {
+        state.playhead = CYCLE;
+        state.playing = false;
+        updatePlayBtn();
+      } else if (state.playhead > CYCLE * 1000) {
+        state.playhead = state.playhead % CYCLE;
+      }
+      render();
+    }
+    const p = state.timing === 'sync' ? ((state.playhead / CYCLE) % 1) : phases()[1];
+    $('bl-scrub').value = (p * 100).toFixed(1);
+    $('bl-pct').textContent = Math.round(p * 100) + '%';
+    raf = requestAnimationFrame(frame);
+  }
+
+  let booted = false;
+  function boot() {
+    if (booted) return;
+    booted = true;
+    setupPresets();
+    selector('bl-upper-panel', 'upper', BE.UPPER_CORE, BE.UPPER_SCENE, '核心上半身 (10) · 最易融合', '场景上半身 (12) · 道具/场景上肢');
+    selector('bl-lower-panel', 'lower', BE.LOWER_CORE, BE.LOWER_FULL, '核心下半身 (10) · 位移/站姿', '全身姿态下半身 (7) · 全身动作');
+    markActive();
+    setupControls();
+    updateTicks();
+    renderWithFilm();
+  }
+  function activate() {
+    boot();
+    if (active) return;
+    active = true;
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  function deactivate() {
+    active = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    last = 0;
+  }
+
+  root.ActionViewerBlend = { state, activate, deactivate, render, renderWithFilm, boot };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>

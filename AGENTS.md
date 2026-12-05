@@ -14,3 +14,14 @@
 - The optional `node L0-Verb-Game/Test/tools/generate-assets.cjs` regenerates the 78 checked-in SVG assets; it is not needed to run the game.
 - Reference review: `node L0-Verb-Game/Test/tools/generate-references.cjs` regenerates the key SVGs; open `L0-Verb-Game/Test/references.html` (file:// or HTTP) to review them.
 - Animation lab: `L0-Verb-Game/Test/lab/index.html#<verb>` previews hero-only animations whose staging keyframes live inline in that file (they override `KEYFRAMES` only inside the lab). Rules are in `L0-Verb-Game/Test/lab/ANIMATION_RULES.md`; check them with `node L0-Verb-Game/Test/lab/check.cjs [verb...]`.
+
+## Shared action repository (`shared/`)
+
+- 59 actions live in `shared/actions/keyframes.js` (39 base verbs + 20 seamless `<verb>-loop` variants exposed via `LOOP_ACTIONS`); `shared/actions/meta.js` derives `ACTION_META` (loop entries carry `loop` / `loopOf`).
+- Validate the whole pack with `node shared/schema/validate.cjs` (structure, capability/L3, biomechanics, sampling, loop seams).
+- Action viewer source: `shared/viewer/index.html` (+ `viewer.css`, `viewer.js`, `settings.js`, `blend-engine.js`, `blend.js`). It has three views: 单动作精看, 全部动作网格, and 上下半身融合 (Upper × Lower blend studio).
+- Regenerate the standalone offline viewer with `node shared/tools/export-action-viewer.cjs`; it writes `shared/action-viewer.html` (single file, no external deps).
+- Run `node --test shared/viewer/viewer.test.cjs shared/viewer/blend.test.cjs shared/tools/bundle-html.test.cjs`.
+- Check syntax with `node --check` on `shared/viewer/settings.js`, `shared/viewer/viewer.js`, `shared/viewer/blend-engine.js`, `shared/viewer/blend.js` and `shared/tools/export-action-viewer.cjs`.
+- `shared/viewer/settings.js` is the decoupled settings module (schema + store + panel) driving snap / Q弹 squash / smear / loop / BPM / speed; the blend studio keeps its own upper/lower controls.
+- Generic bundler: `node shared/tools/bundle-html.cjs <dir-or-html> [--entry ...] [--out ...] [--title ...]`.
