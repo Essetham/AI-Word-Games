@@ -15,8 +15,12 @@
     <div id="vignette"></div>
     <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
     <div id="crosshair"></div><div class="vf-label rec">REC</div><div class="vf-label zoom">SPY CAM · 3X</div>
+    <div id="vfCompass"><span id="vfDeg">060°</span><span class="sep">·</span><span id="vfSector">咖啡屋广场</span></div>
+    <div id="dragHint">↔ 拖动 / 方向键 360° 旋转广场</div>
     <div class="aud a1" id="aud1"></div><div class="aud a2" id="aud2"></div><div class="aud a3" id="aud3"></div><div class="aud a4" id="aud4"></div>
   </div>
+  <button class="rotBtn left" id="rotLeft" aria-label="向左转">◀</button>
+  <button class="rotBtn right" id="rotRight" aria-label="向右转">▶</button>
   <div id="flash"></div>
   <div id="hud">
     <div id="levelInfo">第 1 / 12 张</div>
@@ -41,7 +45,7 @@
   </div>
   <div class="overlay" id="menu">
     <div class="title">I SPY 摄影大师</div>
-    <div class="subtitle">🎨 森林侦探 · 拍下听到的那一个</div>
+    <div class="subtitle">🎨 小镇广场 · 360° 旋转拍下听到的那一个</div>
     <div class="menuCard">
       <h3>连续拍 12 张，慢慢找</h3>
       <div class="levelPreview">
@@ -50,7 +54,7 @@
       <div class="rules">
         <div>👂 <b>先听</b>，再找</div>
         <div>📸 <b>点一下</b>，就拍照</div>
-        <div>🐢 <b>不计时</b>，慢慢看</div>
+        <div>🔄 <b>拖动/方向键</b>，360° 找目标</div>
         <div>💡 拍错了，<b>再试一次</b></div>
       </div>
       <button class="bigBtn" id="startBtn">开始</button>
@@ -88,6 +92,7 @@
 <script src="../shared/kits/reactions.js"></script>
 <script src="js/action-adapter.js"></script>
 <script src="js/animals.js"></script>
+<script src="js/plaza-scene.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

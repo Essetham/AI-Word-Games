@@ -158,7 +158,7 @@ const AUDIENCES=[{kind:'cat'},{kind:'bunny'},{kind:'frog'},{kind:'shiba'}];
 
 /* ===== DOM & 缩放 ===== */
 const $=s=>document.querySelector(s);
-const stage=$('#stage'),scene=$('#scene'),toastEl=$('#toast'),flash=$('#flash');
+const stage=$('#stage'),scene=$('#scene'),viewport=$('#viewport'),toastEl=$('#toast'),flash=$('#flash');
 const cutCover=$('#cutCover');
 function resize(){const s=Math.min(window.innerWidth/1280,window.innerHeight/720);stage.style.transform='scale('+s+')';}
 window.addEventListener('resize',resize);resize();
@@ -524,7 +524,7 @@ function birdHeadTop(sk,pose,clip){
   return {x:cx,y:cy-43*k};
 }
 function layoutLabel(h,sk,pose,c,t){
-  const L=h.label;if(!L)return;
+  const L=h.label;if(!L||(L.item&&L.item.style.display==='none'))return;
   const P=comboParams(h,c);
   const pro=LV.animals.propOf(h.kind), et=LV.animals.earTopOf(h.kind);
   const mix=0.22;
@@ -618,12 +618,14 @@ function renderHost(h,now){
 let lastTick=0;
 function frameLoop(ts){
   requestAnimationFrame(frameLoop);
-  if(ts-lastTick<33)return;lastTick=ts;
   const now=performance.now();
+  updateCameraControls(now);
+  syncItemsToCamera(now);
+  if(ts-lastTick<33)return;lastTick=ts;
   for(let i=hostList.length-1;i>=0;i--){
     const h=hostList[i];
     if(!h.g.isConnected){hostList.splice(i,1);continue;}
-    if(h.g.closest('.hidden'))continue;
+    if(h.g.closest('.hidden')||h.hiddenByCamera)continue;
     renderHost(h,now);
   }
   applyLabels();
@@ -655,224 +657,77 @@ function comboHTML(prop){
 /* 常驻观众：4 个宿主，随 cheer/sigh 切换剪辑 */
 const audHosts=AUDIENCES.map((a,i)=>fitHostIn(document.getElementById('aud'+(i+1)),a.kind,'idle',84,84));
 
-/* ===== 单场景生成：答案和干扰项全部同屏 =====
-   场景不是一块舞台布景，而是一片有纵深的草地：地平线在 y≈300，
-   草地一直铺到画面下缘，花草按深度分远近、分大小、分浓淡。 */
-const SCENE_H=506;
-/* 远 → 近四档绿色，用来给草叶/花朵上色（远处偏冷偏淡，近处饱和） */
-const DEPTH_GREEN=[['#d9efce','#c3e4b8'],['#a9d99c','#82c47e'],['#7fc273','#57a95a'],['#57a552','#3a8a42']];
-const depthPair=d=>DEPTH_GREEN[Math.min(3,Math.max(0,Math.floor(d*4)))];
+/* ===== 360° 小镇广场场景：Canvas 剪纸拼贴背景，角色 DOM 仍叠在其上 ===== */
 const depthZ=d=>4+Math.round(d*10);      // 远低近高：近处的元素压住远处的
+window.PlazaScene.mount(scene);
 
-/* 草叶：单片叶子，摆动角度写在 --lean 里，动画在此基础上左右摇 */
-function bladeHTML(x,y,d,h,w){
-  const c=depthPair(d);
-  /* 远景（d<.3）的摇摆只有 2~3px，看不出来，索性不动：省掉一大批动画层 */
-  const still=d<.3?' still':'';
-  return '<i class="blade'+still+'" style="left:'+x.toFixed(1)+'px;bottom:'+(SCENE_H-y).toFixed(1)+'px;height:'+h.toFixed(1)+'px;width:'+w.toFixed(1)+'px;'
-    +'background:linear-gradient('+c[0]+','+c[1]+');--lean:'+(Math.random()*18-9).toFixed(1)+'deg;'
-    +'animation-duration:'+(2+Math.random()*3).toFixed(2)+'s;animation-delay:-'+(Math.random()*4).toFixed(2)+'s;z-index:'+depthZ(d)+'"></i>';
+/* ===== 360° 深度场：d∈[0,1] 决定落点、大小与遮挡层级；worldX 环绕整个广场 ===== */
+function wrapWorldX(x){const P=window.PlazaScene?PlazaScene.PAN_W:3600;return ((x%P)+P)%P;}
+function wrapDx(a,b){const P=window.PlazaScene?PlazaScene.PAN_W:3600;return ((a-b+P*1.5)%P)-P*.5;}
+function depthSpot(d,wx){
+  const s=.48+.56*d, ay=356+136*d;       // 地面角色脚底严格落在 356~492
+  return {worldX:wrapWorldX(wx||0),ax:wx||0,ay:ay,s:s,d:d,z:depthZ(d)};
 }
-/* 小花点：3~5 朵 3px 的小花挤在一起，只用一个 div + 四个径向渐变圆点，不走 flowerSVG */
-const DOTS_COLOR=[['#fff8e0','#ffe9a8'],['#ffe3ef','#ffc2dc'],['#fffdf6','#e8f4ff'],['#ffe9b0','#ffd07a']];
-function flowerDotsHTML(x,y,d){
-  const s=.5+.9*d, pw=(20*s).toFixed(1), ph=(15*s).toFixed(1);
-  const c=DOTS_COLOR[Math.floor(Math.random()*DOTS_COLOR.length)];
-  const dot=(px,py,r,col)=>'radial-gradient(circle '+r+'px at '+px+'% '+py+'%,'+col+' 99%,rgba(0,0,0,0) 100%) no-repeat';
-  return '<i class="flowerDots" style="left:'+x.toFixed(1)+'px;bottom:'+(SCENE_H-y).toFixed(1)+'px;width:'+pw+'px;height:'+ph+'px;'
-    +'background:'+dot(26,62,3,c[0])+','+dot(64,44,3,c[1])+','+dot(44,22,2.5,c[0])+','+dot(80,72,2.5,c[1])+';'
-    +'--lean:'+(Math.random()*8-4).toFixed(1)+'deg;animation-duration:'+(3+Math.random()*3).toFixed(2)+'s;'
-    +'animation-delay:-'+(Math.random()*5).toFixed(2)+'s;z-index:'+depthZ(d)+'"></i>';
-}
-/* 花：两种花型（雏菊 / 郁金香），花瓣是实体形状不是几个点 */
-function flowerSVG(type,petal,core){
-  if(type===0){
-    let p='';
-    for(let i=0;i<6;i++)p+='<ellipse cx="20" cy="10" rx="5.2" ry="8.6" transform="rotate('+(i*60)+' 20 20)" fill="'+petal+'"/>';
-    return '<svg viewBox="0 0 40 40" width="40" height="40" overflow="visible"><path d="M20 22 L20 39" stroke="#4b9b52" stroke-width="2.4" stroke-linecap="round" fill="none"/>'+p+'<circle cx="20" cy="20" r="4.6" fill="'+core+'"/></svg>';
-  }
-  return '<svg viewBox="0 0 40 40" width="40" height="40" overflow="visible"><path d="M20 24 L20 39" stroke="#4b9b52" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-    +'<path d="M20 27 q-11 -4 -9 -16 q9 -2 11 10Z" fill="'+petal+'"/>'
-    +'<path d="M20 27 q11 -4 9 -16 q-9 -2 -11 10Z" fill="'+petal+'"/>'
-    +'<path d="M20 28 q-5 -8 -3 -17 q7 0 3 17Z" fill="'+core+'"/></svg>';
-}
-const FLOWER_SKIN=[[['#fffdf6','#ffd45e'],['#ffe3ef','#ffb3d1'],['#e8f4ff','#8fc7ef']],
-                   [['#ffd0dc','#ffe27a'],['#ffc46b','#ff8f5a'],['#d9c2ff','#b48cf2']]];
-function flowerHTML(x,y,d){
-  const s=.45+.95*d;                                  // 远小近大
-  const skin=FLOWER_SKIN[Math.random()<.5?0:1][Math.floor(Math.random()*3)];
-  const px=(40*s).toFixed(1);
-  return '<div class="flower" style="left:'+x.toFixed(1)+'px;bottom:'+(SCENE_H-y).toFixed(1)+'px;width:'+px+'px;height:'+px+'px;'
-    +'animation-duration:'+(3+Math.random()*3).toFixed(2)+'s;animation-delay:-'+(Math.random()*5).toFixed(2)+'s;'
-    +'--lean:'+(Math.random()*8-4).toFixed(1)+'deg;z-index:'+depthZ(d)+'">'+flowerSVG(Math.random()<.55?0:1,skin[0],skin[1])+'</div>';
-}
-/* 树：分层树冠（多团叠加 + 左上亮面 + 底部暗面）、变径树干、根下柔影椭球
-   树干用填充路径而不是等宽 stroke：根部外扩、往上收细，才不会像一根插着的棍子；
-   枝干端点全部落在树冠轮廓内部，避免"露在树冠外的枝杈残端"变成三脚架。 */
-function treeHTML(x,baseY,s,tag){
-  const id='tg'+tag;
-  /* 最下面两团抬到 y≤150、半径 ≥46：圆润地包住树干顶端，树冠底边不再是直线 */
-  const crown=[[120,110,72],[73,130,52],[168,128,50],[101,68,46],[154,74,42],[62,150,48],[178,148,46]];
-  const blobs=crown.map(b=>'<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+b[2]+'" fill="url(#'+id+'a)"/>').join('');
-  const shade=[[122,168,44],[84,176,34],[164,172,32]].map(b=>'<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+b[2]+'" fill="#2c723d" opacity=".4"/>').join('');
-  const shine=[[97,84,34],[128,58,26],[68,114,24]].map(b=>'<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+b[2]+'" fill="url(#'+id+'b)" opacity=".8"/>').join('');
-  /* 树冠顶缘一圈亮边：太阳在右上，光从右上来 */
-  const rim=[[120,44,44],[152,58,30]].map(b=>'<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+b[2]+'" fill="#cdf0b6" opacity=".55"/>').join('');
-  const TRUNK='M104 312 C 108 292 111 278 111 262 C 111 240 109 212 112 192 C 115 172 116 160 114 148 L 126 148 C 124 160 126 174 129 192 C 133 214 131 240 131 262 C 131 280 134 296 139 312 Z';
-  return '<svg class="tree" viewBox="0 0 240 320" width="240" height="320" style="left:'+x+'px;bottom:'+(SCENE_H-8-baseY)+'px;transform:scale('+s+');transform-origin:50% 100%">'
-    +'<defs>'
-    +'<radialGradient id="'+id+'a" cx="36%" cy="24%" r="80%"><stop offset="0" stop-color="#b2e69a"/><stop offset="42%" stop-color="#5cb066"/><stop offset="100%" stop-color="#1f6b39"/></radialGradient>'
-    +'<radialGradient id="'+id+'b" cx="32%" cy="20%" r="78%"><stop offset="0" stop-color="#d3f3b6"/><stop offset="55%" stop-color="#7ccd78"/><stop offset="100%" stop-color="#3b8a49"/></radialGradient>'
-    +'<linearGradient id="'+id+'t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b4426"/><stop offset="42%" stop-color="#b98252"/><stop offset="100%" stop-color="#5f3b22"/></linearGradient>'
-    +'</defs>'
-    +'<ellipse cx="120" cy="311" rx="96" ry="18" fill="#2e6b3a" opacity=".1"/>'
-    +'<ellipse cx="120" cy="310" rx="52" ry="9" fill="#2e6b3a" opacity=".1"/>'
-    +'<g class="swayTree">'
-    +'<path d="'+TRUNK+'" fill="url(#'+id+'t)"/>'
-    +'<path d="M107 310 C 111 288 112 276 112 260 C 112 238 110 212 113 192 C 115 174 116 160 115 149" stroke="rgba(58,34,16,.45)" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    +'<path d="M117 178 Q 98 156 86 132 M123 168 Q 144 150 156 128" stroke="url(#'+id+'t)" stroke-width="8" fill="none" stroke-linecap="round"/>'
-    +blobs+shade+shine+rim
-    +'</g></svg>';
-}
-function buildScenery(){
-  const out=['<div class="sky"></div><div class="sun"></div>',
-    '<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>',
-    '<div class="hill h1"></div><div class="hill h2"></div><div class="hill h3"></div>'];
-  /* 草地本体：顶边是一条柔和曲线（不是硬直线），远处偏冷偏浅带雾感 */
-  out.push('<svg class="groundSvg" viewBox="0 0 1200 218"><defs>'
-    +'<linearGradient id="grGrad" x1="0" y1="0" x2="0" y2="1">'
-    +'<stop offset="0" stop-color="#a8d99a"/><stop offset=".35" stop-color="#8ccd83"/><stop offset="1" stop-color="#488f4e"/>'
-    +'</linearGradient>'
-    +'<linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">'
-    +'<stop offset="0" stop-color="#6cbd68"/><stop offset="1" stop-color="#26632f"/>'
-    +'</linearGradient></defs>'
-    +'<path d="M0 18 Q160 2 330 16 Q500 30 660 12 Q840 -4 1010 14 Q1110 24 1200 10 L1200 218 L0 218 Z" fill="url(#grGrad)"/></svg>');
-  out.push(treeHTML(56,374,1.04,'a'));
-  out.push(treeHTML(482,320,.72,'b'));
-  out.push(treeHTML(954,354,.94,'c'));
-  /* 草叶：一丛 3~4 片，丛与丛之间随机撒满整片草地。
-     d 用 pow(.72) 往近处偏一点：近景密、远景稀（远景还更淡），既"铺满"又不糊。 */
-  for(let c=0;c<72;c++){
-    const d=Math.pow(Math.random(),.72), y=306+196*Math.pow(d,.8), x=Math.random()*1200;
-    const n=3+Math.floor(Math.random()*2);
-    for(let i=0;i<n;i++){
-      const bd=Math.min(1,Math.max(0,d+(Math.random()*.08-.04)));
-      out.push(bladeHTML(x+Math.random()*22-11,y+Math.random()*8-4,bd,(10+26*bd)*(.7+Math.random()*.6),2+2.2*bd));
-    }
-  }
-  for(let i=0;i<46;i++){
-    const d=Math.pow(Math.random(),.72);
-    out.push(flowerHTML(10+Math.random()*1180,310+190*Math.pow(d,.85),d));
-  }
-  /* 12 处小花点：填满中段纯绿的地方，比一朵朵画花便宜得多 */
-  for(let i=0;i<12;i++){
-    const d=Math.pow(Math.random(),.7);
-    out.push(flowerDotsHTML(16+Math.random()*1170,318+180*Math.pow(d,.85),d));
-  }
-  /* 中景遮挡层：少量中等高度的草，让最远的角色被草稍微挡住一点（克制，不挡脸） */
-  for(let i=0;i<5;i++){
-    const x=90+i*250+Math.random()*50, y=404+Math.random()*42, h=20+Math.random()*10;
-    for(let k=0;k<3;k++){
-      out.push('<i class="blade" style="left:'+(x+k*6-6).toFixed(1)+'px;bottom:'+(SCENE_H-y-(k%2)*3).toFixed(1)+'px;height:'+(h-k*3).toFixed(1)+'px;width:'+(4.2+Math.random()*.8).toFixed(1)+'px;'
-        +'background:linear-gradient(#78c06f,#3f8f45);--lean:'+(Math.random()*22-11).toFixed(1)+'deg;'
-        +'animation-duration:'+(3.4+Math.random()*1.6).toFixed(2)+'s;animation-delay:-'+(Math.random()*3).toFixed(2)+'s;z-index:9"></i>');
-    }
-  }
-  /* 前景框景：更高的草叶与大叶片压住画面下缘，制造"站在草丛里"的纵深 */
-  for(let i=0;i<24;i++){
-    out.push('<i class="blade" style="left:'+(i*52+Math.random()*26-8).toFixed(1)+'px;bottom:'+(Math.random()*12-7).toFixed(1)+'px;height:'+(50+Math.random()*34).toFixed(1)+'px;width:'+(6+Math.random()*3).toFixed(1)+'px;'
-      +'background:linear-gradient(#53a656,#245f2d);--lean:'+(Math.random()*26-13).toFixed(1)+'deg;'
-      +'animation-duration:'+(3.6+Math.random()*2.2).toFixed(2)+'s;animation-delay:-'+(Math.random()*4).toFixed(2)+'s;z-index:12"></i>');
-  }
-  /* 两片入画的小叶只压角，不许进画面中心（大了会变成"绿色小船"，还会挡住椅子上的角色） */
-  out.push('<svg class="fgLeaf" viewBox="0 0 220 130" width="190" height="112" style="left:-70px;bottom:-46px;transform:rotate(-13deg);opacity:.95;z-index:12">'
-    +'<path d="M6 126 C 30 52 86 14 214 6 C 190 78 138 122 6 126 Z" fill="url(#leafGrad)"/>'
-    +'<path d="M14 120 C 70 96 142 60 206 14" stroke="rgba(255,255,255,.16)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>');
-  out.push('<svg class="fgLeaf" viewBox="0 0 220 130" width="190" height="112" style="right:-78px;bottom:-46px;transform:rotate(12deg) scaleX(-1);opacity:.95;z-index:12">'
-    +'<path d="M6 126 C 30 52 86 14 214 6 C 190 78 138 122 6 126 Z" fill="url(#leafGrad)"/>'
-    +'<path d="M14 120 C 70 96 142 60 206 14" stroke="rgba(255,255,255,.16)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>');
-  /* 雾带压在草地上缘，把远处草和远山分开 */
-  out.push('<div class="fogBand"></div>');
-  return out.join('');
-}
-scene.innerHTML=buildScenery();
-
-/* ===== 深度场：d∈[0,1] 决定落点、大小与遮挡层级 =====
-   脚底 336（最远）→ 500（最近）；越近横向越宽，形成透视收敛；
-   缩放 0.46 → 1.08；z-index 4..14（远低近高，近的遮远的）。 */
-function depthSpot(d){
-  const s=.46+.62*d, ay=336+164*d;
-  const lo=70+130*(1-d), hi=1130-130*(1-d);
-  let ax=lo+Math.random()*(hi-lo);
-  /* 道具/角色最宽到盒子两边，太贴边会被取景框切掉，往里收一点 */
-  const pad=112*s+6;
-  ax=Math.max(pad,Math.min(1200-pad,ax));
-  return {ax:ax,ay:ay,s:s,d:d,z:depthZ(d)};
-}
-/* 天空带：只有 fly（语义上只可能是鸟），层级压在云之上、草地之下。
-   注意 ay 是"盒子锚点"而不是鸟的身体：鸟的画法把身体锚在盒子局部 y=58 处
-   （ANCH.sky.air），所以要用"身体中心"反推 ay，否则近处的大鸟会飞出画面顶部。 */
-function skySpot(d){
+/* 天空带：只有 fly；z-index 2~3，始终压在 z-index:1 的广场画布之上。 */
+function skySpot(d,wx){
   const s=.30+.32*d;
-  const bodyY=76+118*d;                       // 鸟身中心：远高近低，始终在地平线之上
-  /* d→1 时反推出来的 ay 是 300.07，会踩出天空带外沿，夹到 299 */
-  return {ax:0,ay:Math.min(299,bodyY+184.5-126.5*s),s:s,d:d,z:1+Math.round(d*2)};
+  const bodyY=76+118*d;
+  return {worldX:wrapWorldX(wx||0),ax:wx||0,ay:Math.min(299,bodyY+184.5-126.5*s),s:s,d:d,z:2+Math.round(d)};
 }
-/* 视觉包围盒：只看锚点距离会把「坐在椅子上的猫」和「盒子里的猫」摞成罗汉，
-   因为床/盒子/椅子本身就有 90~130px 高。所以按矩形相交判定，
-   每边内缩 8px 当容差（相邻但不真正相压是允许的）。 */
+/* 视觉包围盒在圆柱世界坐标里判定，跨越 0/3600 接缝时也能正确算横向距离。 */
 function itemBox(sp,hf){
   const w=105*sp.s, h=(hf||205)*sp.s;
-  return {x0:sp.ax-w+8, x1:sp.ax+w-8, y0:sp.ay-h+8, y1:sp.ay-8};
+  return {cx:sp.worldX,w:Math.max(0,w*2-16),y0:sp.ay-h+8,y1:sp.ay-8};
 }
-function boxOverlap(a,b){
-  const w=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0);
+function boxOverlapWorld(a,b){
+  const xw=(a.w+b.w)/2-Math.abs(wrapDx(a.cx,b.cx));
   const h=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
-  return (w>0&&h>0)?w*h:0;
+  return (xw>0&&h>0)?xw*h:0;
 }
 function groundOverlap(spots,hf){
   let sum=0;
   for(let i=0;i<spots.length;i++){
     const a=itemBox(spots[i],hf[i]);
-    for(let j=i+1;j<spots.length;j++)sum+=boxOverlap(a,itemBox(spots[j],hf[j]));
+    for(let j=i+1;j<spots.length;j++)sum+=boxOverlapWorld(a,itemBox(spots[j],hf[j]));
   }
   return sum;
 }
-/* 兜底：把角色沿横向整段铺开、缝隙均分 —— 一定能放下，不会叠。
-   横向顺序打散（不按深度排），否则大小单调递增会变成"排队"，反而更假。 */
+/* 兜底：沿 360° 环形均分。正常按扇区布点本来就不会触发，只作安全网。 */
 function packGround(spots){
-  const idx=shuffle(spots.map((sp,i)=>i));
-  const total=idx.reduce((m,i)=>m+210*spots[i].s,0);
-  const gap=Math.max(12,(1200-40-total)/Math.max(1,idx.length));
-  let x=20+gap/2;
-  idx.forEach(i=>{
-    const w=210*spots[i].s, pad=112*spots[i].s+6;
-    spots[i].ax=Math.max(pad,Math.min(1200-pad,x+w/2));
-    x+=w+gap;
-  });
+  const P=window.PlazaScene?PlazaScene.PAN_W:3600;
+  shuffle(spots.map((sp,i)=>i)).forEach((si,k)=>{spots[si].worldX=wrapWorldX((k+.5)*P/Math.max(1,spots.length));});
   return spots;
 }
-/* 分层抽样：把 [0,1] 等分成 n 段各取一个 d 再打散。
-   各自独立随机会出现"5 个人挤在同一条深度带、大小几乎一样"像排队的情况；
-   分层之后必然有人远、有人近，近大远小一眼可见。拒绝采样与兜底逻辑不变。 */
+/* 分层抽样：把 [0,1] 等分成 n 段各取一个 d 再打散，保证近大远小有层次。 */
 function stratify(n){
   const out=[];
   for(let i=0;i<n;i++)out.push((i+Math.random())/n);
   return shuffle(out);
 }
-/* 草地角色：拒绝采样保证包围盒互不相交；实在抽不出来时挑重叠面积最小的一轮，再硬铺开 */
-function spreadGround(n,hf){
+/* 地面角色：worldX 固定在各角度扇区里，拒绝采样只调深浅，保证包围盒互不相交。 */
+function spreadGround(n,hf,worldXs){
+  if(!n)return [];
   let best=null,bestSum=Infinity;
-  for(let tries=0;tries<400;tries++){
+  for(let tries=0;tries<220;tries++){
     const ds=stratify(n),spots=[];
-    for(let i=0;i<n;i++)spots.push(depthSpot(ds[i]));
+    for(let i=0;i<n;i++)spots.push(depthSpot(ds[i],worldXs[i]));
     const sum=groundOverlap(spots,hf);
     if(sum===0)return spots;
     if(sum<bestSum){bestSum=sum;best=spots;}
   }
-  return packGround(best);
+  return packGround(best||[]);
 }
 function assignSpots(placements){
+  const P=window.PlazaScene?PlazaScene.PAN_W:3600;
+  const n=placements.length;
+  /* 五个候选分进五个角度扇区；第 0 扇区以当前镜头为中心，保证开场就有目标群可找，
+     其余角色环绕广场分布，鼓励拖动/方向键做 360° 探索。 */
+  const camX=(window.PlazaScene?PlazaScene.getYaw():60)/360*P;
+  const sectorW=P/Math.max(1,n);
+  const slots=shuffle(placements.map((_,i)=>i));
+  placements.forEach((p,i)=>{
+    p.worldX=wrapWorldX(camX-sectorW/2+(slots[i]+.15+Math.random()*.7)*sectorW);
+  });
   const grounded=[],flies=[];
   placements.forEach(p=>(p.pose==='fly'?flies:grounded).push(p));
   /* 躺姿（sleep_lie）只占 150 高，其余按 205 保守估 */
@@ -880,15 +735,11 @@ function assignSpots(placements){
     const c=clipFor(p.noun?p.noun.kind:'hero',variantOf(p.pose,propOf(p)));
     return c&&c.support==='lie'?150:205;
   });
-  const gs=spreadGround(grounded.length,hf);
-  grounded.forEach((p,i)=>{p.spot=gs[i];});
-  /* 两只鸟横向分开，别叠在一起 */
-  const bands=[[80,530],[670,1120]];
-  flies.forEach((p,i)=>{
-    const sp=skySpot(Math.random());
-    const band=bands[Math.min(i,bands.length-1)];
-    sp.ax=band[0]+Math.random()*(band[1]-band[0]);
-    p.spot=sp;
+  const gs=spreadGround(grounded.length,hf,grounded.map(p=>p.worldX));
+  grounded.forEach((p,i)=>{p.spot=gs[i];p.worldX=p.spot.worldX;});
+  flies.forEach(p=>{
+    const sp=skySpot(Math.random(),p.worldX);
+    p.spot=sp;p.worldX=sp.worldX;
   });
 }
 function rand(a){return a[Math.floor(Math.random()*a.length)];}
@@ -897,6 +748,109 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 /* 连续 12 张；没有命数、没有倒计时，只有"拍对了几张"和"一次就拍对几张" */
 let game={round:0,stageScore:0,total:0,perfect:0,target:null,items:[],
           state:'menu',attempts:0,hinted:false,recent:[],wrongs:[]};
+
+/* ===== 360° 相机输入与 DOM 角色同步 ===== */
+let dragState=null,lastDragEnd=-1000,inertiaDegPerSec=0,heldRotDir=0,rotBtnDownAt=0,lastCameraT=0;
+const rotKeys=new Set();
+function rotateInputAllowed(){return game.state==='playing'||game.state==='menu';}
+function dismissDragHint(){const el=$('#dragHint');if(el)el.classList.add('used');}
+function updateCameraControls(now){
+  if(!window.PlazaScene)return;
+  const dt=Math.min(.05,Math.max(0,(now-(lastCameraT||now))/1000));lastCameraT=now;
+  let dir=heldRotDir;
+  if(rotKeys.has('left'))dir-=1;
+  if(rotKeys.has('right'))dir+=1;
+  if(dir&&rotateInputAllowed()){
+    PlazaScene.rotateBy(dir*76*dt);
+    inertiaDegPerSec=0;
+  }else if(inertiaDegPerSec){
+    PlazaScene.rotateBy(inertiaDegPerSec*dt);
+    inertiaDegPerSec*=Math.pow(.055,dt);
+    if(Math.abs(inertiaDegPerSec)<2)inertiaDegPerSec=0;
+  }
+}
+function syncItemsToCamera(now){
+  if(!window.PlazaScene)return;
+  PlazaScene.tick(now);
+  const degEl=$('#vfDeg'),secEl=$('#vfSector');
+  if(degEl)degEl.textContent=String(Math.round(PlazaScene.getYaw())%360).padStart(3,'0')+'°';
+  if(secEl)secEl.textContent=PlazaScene.sectorLabel();
+  for(const p of game.items){
+    if(!p.spot||p.spot.worldX==null)continue;
+    const sx=PlazaScene.worldXToScreenX(p.spot.worldX);
+    if(sx<-160||sx>1360){
+      p.el.style.display='none';p.visible=false;
+    }else{
+      p.el.style.display='';p.el.style.left=(sx-110).toFixed(1)+'px';p.visible=true;
+    }
+    if(p.host)p.host.hiddenByCamera=!p.visible;
+  }
+}
+viewport.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  dragState={id:e.pointerId,startX:e.clientX,lastX:e.clientX,totalDx:0,lastT:performance.now(),vel:0};
+  inertiaDegPerSec=0;viewport.classList.add('dragging');
+  try{viewport.setPointerCapture(e.pointerId);}catch(err){}
+});
+viewport.addEventListener('pointermove',e=>{
+  if(!dragState||e.pointerId!==dragState.id)return;
+  const now=performance.now(),dx=e.clientX-dragState.lastX;
+  dragState.lastX=e.clientX;dragState.totalDx=e.clientX-dragState.startX;
+  const viewportScale=(viewport.getBoundingClientRect().width||PlazaScene.VIEW_W)/PlazaScene.VIEW_W;
+  const deg=-(dx/Math.max(.2,viewportScale))/PlazaScene.PAN_W*360;
+  PlazaScene.rotateBy(deg);
+  if(Math.abs(dragState.totalDx)>6)dismissDragHint();
+  const dt=Math.max(.008,(now-dragState.lastT)/1000);dragState.lastT=now;
+  dragState.vel=dragState.vel*.55+(deg/dt)*.45;
+});
+function endViewportDrag(e){
+  if(!dragState||e.pointerId!==dragState.id)return;
+  if(Math.abs(dragState.totalDx)>6){
+    lastDragEnd=performance.now();
+    inertiaDegPerSec=Math.max(-170,Math.min(170,dragState.vel));
+  }
+  dragState=null;viewport.classList.remove('dragging');
+}
+viewport.addEventListener('pointerup',endViewportDrag);
+viewport.addEventListener('pointercancel',endViewportDrag);
+viewport.addEventListener('wheel',e=>{
+  if(!rotateInputAllowed())return;
+  e.preventDefault();
+  const d=e.deltaX||e.deltaY;
+  inertiaDegPerSec=0;
+  PlazaScene.rotateBy(d/PlazaScene.PAN_W*360*.9);
+  dismissDragHint();
+},{passive:false});
+function bindRotButton(sel,dir){
+  const btn=$(sel);if(!btn)return;
+  btn.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();
+    heldRotDir=dir;rotBtnDownAt=performance.now();btn.classList.add('holding');dismissDragHint();
+    try{btn.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  const release=e=>{
+    if(heldRotDir===dir)heldRotDir=0;
+    btn.classList.remove('holding');
+  };
+  btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',release);
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(performance.now()-rotBtnDownAt<280&&rotateInputAllowed())PlazaScene.rotateBy(35*dir);
+  });
+}
+bindRotButton('#rotLeft',-1);bindRotButton('#rotRight',1);
+document.addEventListener('keydown',e=>{
+  if(!rotateInputAllowed())return;
+  const k=String(e.key).toLowerCase();
+  if(e.key==='ArrowLeft'||k==='a'){rotKeys.add('left');dismissDragHint();e.preventDefault();}
+  if(e.key==='ArrowRight'||k==='d'){rotKeys.add('right');dismissDragHint();e.preventDefault();}
+});
+document.addEventListener('keyup',e=>{
+  const k=String(e.key).toLowerCase();
+  if(e.key==='ArrowLeft'||k==='a')rotKeys.delete('left');
+  if(e.key==='ArrowRight'||k==='d')rotKeys.delete('right');
+});
+window.addEventListener('blur',()=>rotKeys.clear());
 
 /* ============================================================
    单局生命周期（依据《L0 小游戏设计与提案规范》第五节）
@@ -1004,7 +958,7 @@ function buildScene(count){
     el.dataset.idx=idx;el.dataset.pose=p.pose;
     /* .combo 的 transform-origin 是 50% 90%（局部 110 / 184.5）。缩放不会挪动这个原点，
        所以把盒子左上角放在 (ax-110, ay-184.5)，锚点就精确落在 (ax, ay) 上。 */
-    el.style.left=(sp.ax-110).toFixed(1)+'px';el.style.top=(sp.ay-184.5).toFixed(1)+'px';
+    el.style.left=(PlazaScene.worldXToScreenX(sp.worldX)-110).toFixed(1)+'px';el.style.top=(sp.ay-184.5).toFixed(1)+'px';
     el.style.zIndex=sp.z;
     /* 答案标记只放在 dataset 里（测试/无障碍用），气泡文案不带星号，免得 hover 就露答案 */
     if(p.target)el.dataset.target='1';
@@ -1036,7 +990,7 @@ function buildItemScene(count){
     const sp=p.spot,el=document.createElement('div');
     el.className='item';
     el.dataset.idx=idx;el.dataset.pose='hold';
-    el.style.left=(sp.ax-110).toFixed(1)+'px';el.style.top=(sp.ay-184.5).toFixed(1)+'px';
+    el.style.left=(PlazaScene.worldXToScreenX(sp.worldX)-110).toFixed(1)+'px';el.style.top=(sp.ay-184.5).toFixed(1)+'px';
     el.style.zIndex=sp.z;
     if(p.target)el.dataset.target='1';
     const label=p.held.def.w;
@@ -1193,7 +1147,11 @@ function matches(item){
   if(mode!=='place'&&item.pose!==t.verb.pose)return false;
   return true;
 }
-function onShoot(item){if(game.state!=='playing')return;if(matches(item))success();else wrong(item);}
+function onShoot(item){
+  if(performance.now()-lastDragEnd<260)return;   // 拖动旋转后的 click 不是拍照
+  if(game.state!=='playing')return;
+  if(matches(item))success();else wrong(item);
+}
 
 function success(){
   game.state='feedback';doFlash();SFX.shutter();SFX.correct();
@@ -1233,7 +1191,7 @@ function wrong(item){
   // 2) 正确是什么：高亮目标并朗读正确线索
   setTimeout(()=>{
     item.el.classList.remove('shake','focused');showBubble(item.el,false);   // 第二阶段只留正确答案亮着
-    if(game.targetItem){game.targetItem.el.classList.add('hint','focused');showBubble(game.targetItem.el,true);}
+    if(game.targetItem){PlazaScene.panToWorldX(game.targetItem.spot.worldX);game.targetItem.el.classList.add('hint','focused');showBubble(game.targetItem.el,true);}
     toast('✅ '+clueZh(t,mode)+' · '+clueEn(t,mode),'',1900);speakSeq([clueEn(t,mode)]);
   },1150);
   // 3) 下一步：收掉高亮，回到同一题继续找
@@ -1245,7 +1203,7 @@ function wrong(item){
 }
 function useHint(){
   if(game.state!=='playing'||game.hinted)return;
-  game.hinted=true;game.targetItem.el.classList.add('hint','focused');
+  game.hinted=true;PlazaScene.panToWorldX(game.targetItem.spot.worldX);game.targetItem.el.classList.add('hint','focused');
   toast('💡 看闪烁的角色！就是它','',2000);speak('Look at the shining one!');
 }
 
@@ -1307,7 +1265,10 @@ if(soundBtn){
 document.addEventListener('keydown',e=>{
   if(game.state!=='playing')return;
   if(e.key==='h'||e.key==='H'){useHint();return;}
-  if(e.key>='1'&&e.key<='5'){const it=game.items[+e.key-1];if(it)onShoot(it);}
+  if(e.key>='1'&&e.key<='5'){
+    const visible=game.items.filter(p=>p.visible).sort((a,b)=>PlazaScene.worldXToScreenX(a.spot.worldX)-PlazaScene.worldXToScreenX(b.spot.worldX));
+    const it=visible[+e.key-1];if(it)onShoot(it);
+  }
 });
 audience('cheer');
 })();

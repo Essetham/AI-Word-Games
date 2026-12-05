@@ -5,8 +5,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 #stage{position:relative;flex-shrink:0;width:1280px;height:720px;transform-origin:center center;overflow:hidden;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.6);background:#bfe6f5}
 
 /* 场景：单一固定画面，答案与干扰项同屏 */
-#viewport{position:absolute;left:40px;top:96px;width:1200px;height:506px;overflow:hidden;border-radius:14px}
+#viewport{position:absolute;left:40px;top:96px;width:1200px;height:506px;overflow:hidden;border-radius:14px;cursor:grab}
+#viewport.dragging{cursor:grabbing}
 .scene{position:absolute;inset:0;overflow:hidden}
+#plazaCanvas{position:absolute;inset:0;width:1200px;height:506px;z-index:1;pointer-events:none;display:block}
 /* 场景：一片有纵深的草地，角色按深度落在其中（远小近大、近遮远） */
 .sky{position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(#79c6ec 0%,#a6def4 50%,#ddf2e2 100%)}
 .sun{position:absolute;left:928px;top:30px;width:84px;height:84px;border-radius:50%;background:#fff6bd;box-shadow:0 0 0 16px rgba(255,243,176,.24),0 0 76px rgba(255,236,140,.72)}
@@ -91,6 +93,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 .vf-label.rec{left:30px;bottom:26px}.vf-label.rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff5252;margin-right:8px;animation:blink 1.3s infinite}
 @keyframes blink{50%{opacity:.2}}
 .vf-label.zoom{right:30px;bottom:26px}
+#vfCompass{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(28,36,44,.58);border:2px solid rgba(255,255,255,.35);border-radius:20px;padding:5px 14px;color:#fff;font-weight:900;font-size:14px;letter-spacing:1px;text-shadow:0 1px 3px #0009;box-shadow:0 3px 10px rgba(0,0,0,.18);z-index:2}
+#vfCompass #vfDeg{font-family:Consolas,"Courier New",monospace;font-size:15px;color:#fff8d8;min-width:44px;text-align:center}
+#vfCompass .sep{opacity:.68}
+#dragHint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:5px 13px;border-radius:18px;background:rgba(28,36,44,.42);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:12px;font-weight:800;letter-spacing:.4px;text-shadow:0 1px 3px #0008;opacity:.82;z-index:2;transition:opacity .45s}
+#dragHint.used{opacity:0}
+.rotBtn{position:absolute;top:calc(96px + 506px/2 - 28px);width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.48);background:rgba(28,36,44,.48);color:#fff;font-size:22px;font-weight:900;line-height:1;z-index:16;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .12s,background .12s,border-color .12s;padding:0 0 2px}
+.rotBtn.left{left:50px}.rotBtn.right{right:50px}
+.rotBtn:hover{background:rgba(28,36,44,.68);border-color:rgba(255,255,255,.72);transform:scale(1.07)}
+.rotBtn:active,.rotBtn.holding{background:rgba(255,176,58,.72);border-color:#fff2bd;transform:scale(.96)}
 .aud{position:absolute;width:84px;height:84px;transform-origin:center bottom;transition:transform .2s}
 .aud.a1{left:10px;top:14px}.aud.a2{right:10px;top:14px}
 /* 底部两个观众只留在天上那两个位置看戏：落地后会和草地里的角色混在一起（左下那只青蛙
