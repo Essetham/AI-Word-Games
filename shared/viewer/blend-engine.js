@@ -157,8 +157,9 @@ function upperPropsSvg(result,uidPrefix){
  const props=remappedUpperProps(result);
  const uid=(uidPrefix||'stage')+'-up-'+result.upperId;
  const rendered=propsKit.propsFor(result.upperId,props,{hero:result.sk,friend:null,uid,theme:'hero'});
- if(PURE_UPPER.includes(result.upperId)||result.opts.showSceneProps)return rendered;
- return sceneHandheldSvg(result.upperId,props,result.sk);
+ const baseUpperId=baseVariantOf(result.upperId);
+ if(PURE_UPPER.includes(baseUpperId)||result.opts.showSceneProps)return rendered;
+ return sceneHandheldSvg(baseUpperId,props,result.sk);
 }
 function offsetUpperFx(result){
  if(!result.opts.showFx||result.upperId==='none')return '';

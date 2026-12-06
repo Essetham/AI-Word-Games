@@ -3,9 +3,8 @@
 'use strict';
 /* ===== 词库（全部来自 official_wordlist.tsv） ===== */
 const NOUNS=[
- {w:'boy',zh:'男孩',kind:'hero'},{w:'cat',zh:'猫',kind:'cat'},{w:'bear',zh:'熊',kind:'bear'},
- {w:'rabbit',zh:'兔子',kind:'bunny'},{w:'dog',zh:'狗',kind:'shiba'},{w:'frog',zh:'青蛙',kind:'frog'},
- {w:'bird',zh:'鸟',kind:'bird'}
+  {w:'boy',zh:'男孩',kind:'hero'},{w:'cat',zh:'猫',kind:'cat'},{w:'bear',zh:'熊',kind:'bear'},
+  {w:'rabbit',zh:'兔子',kind:'bunny'},{w:'dog',zh:'狗',kind:'shiba'},{w:'frog',zh:'青蛙',kind:'frog'}
 ];
 /* ===== 手持物：12 件，全部来自 official_wordlist.tsv =====
    main 是孩子认知里的常识色；alt 只在「仍然认得出是什么」时才给（青苹果、蓝气球……）。
@@ -116,37 +115,52 @@ const VERBS=[
  {w:'swim',zh:'游泳',pose:'swim'},{w:'lose',zh:'丢失',pose:'lose'},{w:'start',zh:'开始',pose:'start'}
 ];
 const POSE_WORD={};VERBS.forEach(v=>POSE_WORD[v.pose]=v.w);POSE_WORD.idle='stand';
-// 介词短语按英语语法书写：表面用 on，容器/天空/水里用 in，下方用 under
+// 介词短语直接绑定 360° 小镇广场里的真实地标，不再给角色叠加临时家具道具
 const PLACES=[
- {w:'on the chair',zh:'在椅子上',prop:'chair',desc:'椅子上面'},
- {w:'in the box',zh:'在盒子里',prop:'box',desc:'盒子里面'},
- {w:'under the table',zh:'在桌子下',prop:'table',desc:'桌子下面'},
- {w:'on the bed',zh:'在床上',prop:'bed',desc:'床上面'},
- {w:'in the tree',zh:'在树上',prop:'tree',desc:'树里面'},
- {w:'in the sky',zh:'在天空中',prop:'sky',desc:'天空中'},
- {w:'in the water',zh:'在水里',prop:'water',desc:'河水里'},
- {w:'on the grass',zh:'在草地上',prop:'grass',desc:'草地上'}
+ {w:'under the tree',zh:'在树下',prop:'under_tree'},
+ {w:'in front of the house',zh:'在房子前',prop:'in_front_of_house'},
+ {w:'on the grass',zh:'在草地上',prop:'on_grass'},
+ {w:'under the umbrella',zh:'在遮阳伞下',prop:'under_umbrella'},
+ {w:'on the bench',zh:'在长椅上',prop:'on_bench'},
+ {w:'on the stairs',zh:'在台阶上',prop:'on_stairs'},
+ {w:'by the lamp',zh:'在路灯旁',prop:'by_lamp'},
+ {w:'in the house',zh:'在房子里',prop:'in_the_house',indoor:true},
+ {w:'on the stool',zh:'在圆凳上',prop:'on_stool'},
+ {w:'on the plaza',zh:'在广场上',prop:'on_plaza'}
 ];
-const ALL_GRASS=VERBS.map(v=>v.pose);
-const PLACE_VERBS={
- chair:['sit','stand','sleep','eat','drink','sing','listen','play','draw','look','watch'],
- box:['sit','stand','sleep','eat','drink','wash','open','close','play'],
- table:['sit','sleep','eat','drink','cut','draw','clean','play'],
- bed:['wake-up','sleep','sit','stand','jump','eat','drink','sing','listen','play'],
- tree:['sit','sleep','eat','look','watch','listen','sing'],
- sky:['fly'],
- water:['swim'],
- grass:ALL_GRASS.slice()
+const GROUND_POSES=VERBS.map(v=>v.pose).filter(p=>p!=='fly'&&p!=='swim');
+const PLACE_VERBS={};
+PLACES.forEach(p=>{PLACE_VERBS[p.prop]=GROUND_POSES.slice();});
+const INTERACTIVE_PROP={
+ sleep:'bed',watch:'tv',wash:'sink',draw:'easel',listen:'radio',sit:'chair'
 };
+const OUTDOOR_STRIP_PROPS={
+ bed:1,blanket:1,clock:1,tv:1,sofa:1,table:1,chair:1,easel:1,canvas:1,sink:1,faucet:1,
+ door:1,box:1,tree:1,pond:1,pool:1,radio:1,swing:1,bush:1,stream:1,mat:1
+};
+function stripOutdoorSceneProps(props,indoor){
+ if(indoor||!props)return props;
+ const out={};
+ Object.keys(props).forEach(k=>{if(!OUTDOOR_STRIP_PROPS[k])out[k]=props[k];});
+ return out;
+}
+function placeByProp(prop){return PLACES.find(p=>p.prop===prop)||PLACES[0];}
+function normalizePlaceFor(pose,place){
+ const house=placeByProp('in_the_house'),bench=placeByProp('on_bench'),stool=placeByProp('on_stool');
+ if(!place)place=bench;
+ if(place.prop==='in_the_house')return place;
+ if(pose==='sleep')return Math.random()<.42?house:bench;
+ if(pose==='sit')return Math.random()<.5?bench:stool;
+ if(pose==='watch')return Math.random()<.78?house:place;
+ if((pose==='wash'||pose==='draw'||pose==='listen')&&Math.random()<.45)return house;
+ return place;
+}
 const CAN_FLY={hero:1,bird:1}, CAN_SWIM={hero:1,frog:1};
-/* 鸟可以表演草地上全部通用动作；fly/swim 仍由上面的生态规则单独把关。 */
-const BIRD_OK=ALL_GRASS.filter(p=>p!=='fly'&&p!=='swim');
+/* 广场里没有天空/水面落点，因此 fly/swim 不进介词组合；其余地面动作在每个地标都合法。 */
 function validCombo(kind,pose,prop){
-  if(pose==='fly')return prop==='sky'&&!!CAN_FLY[kind];
-  if(pose==='swim')return prop==='water'&&!!CAN_SWIM[kind];
-  if(prop==='sky'||prop==='water')return false;
-  if(kind==='bird'&&BIRD_OK.indexOf(pose)<0)return false;
-  return (PLACE_VERBS[prop]||[]).indexOf(pose)>=0;
+  if(pose==='fly'||pose==='swim')return false;
+  if(!PLACE_VERBS[prop])return false;
+  return PLACE_VERBS[prop].indexOf(pose)>=0;
 }
 const COMBOS=[];
 NOUNS.forEach(n=>VERBS.forEach(v=>PLACES.forEach(p=>{
@@ -160,7 +174,7 @@ const AUDIENCES=[{kind:'cat'},{kind:'bunny'},{kind:'frog'},{kind:'shiba'}];
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),scene=$('#scene'),viewport=$('#viewport'),toastEl=$('#toast'),flash=$('#flash');
 const cutCover=$('#cutCover');
-function resize(){const s=Math.min(window.innerWidth/1280,window.innerHeight/720);stage.style.transform='scale('+s+')';}
+function resize(){const s=Math.min(window.innerWidth/1024,window.innerHeight/768);stage.style.transform='scale('+s+')';}
 window.addEventListener('resize',resize);resize();
 
 /* ===== 音频：全部 WebAudio 实时合成，零外部资源 =====
@@ -327,7 +341,8 @@ function avgHipX(id){
   return xs.reduce((a,b)=>a+b,0)/xs.length;
 }
 function defRhythmClip(id,dur,support){
-  CLIPS[id]={name:id,rhythm:true,rhythmId:id,dur,lastT:LV.lastKeyTime(id),cx:avgHipX(id),support,sk0:RG.skeleton(KP.KEYFRAMES[id].keys[0].pose),bounds:null};
+  const loopId=(window.BlendEngine&&BlendEngine.loopVariantOf(id))||id;
+  CLIPS[id]={name:id,rhythm:true,rhythmId:loopId,dur,lastT:LV.lastKeyTime(loopId),cx:avgHipX(loopId),support,sk0:RG.skeleton(KP.KEYFRAMES[loopId].keys[0].pose),bounds:null};
 }
 const RHYTHM_SUPPORT={'fly':'air','swim':'water','sleep':'lie','wake-up':'lie'};
 const RHYTHM_DUR={run:1500,walk:2100,jump:1900,stop:1800,roll:2300,fly:2400,swim:2200};
@@ -486,7 +501,7 @@ function comboPreviewIn(box,kind,verb,prop,W,H){
   return makeHost(box.querySelector('.rigHost'),kind,variantOf(verb,prop),prop,null);
 }
 function previewHost(box,t,mode,W,H){
-  return (mode==='action')?fitHostIn(box,t.noun.kind,variantOf(t.verb.pose,'none'),W,H):(mode==='noun'?fitHostIn(box,t.noun.kind,'idle',W,H):comboPreviewIn(box,t.noun.kind,t.verb.pose,t.place.prop,W,H));
+  return fitHostIn(box,t.noun.kind,mode==='noun'?'idle':variantOf(t.verb.pose,'none'),W,H);
 }
 function fitTF(h,c){
   const b=boundsOf(c,h.kind),W=h.W,H=h.H,bw=b.x1-b.x0,bh=b.y1-b.y0,s=Math.min((W-6)/bw,(H-6)/bh);
@@ -548,7 +563,7 @@ function layoutLabel(h,sk,pose,c,t){
 }
 function applyLabels(){
   if(!labelQ.length)return;
-  const GAP=8,MIN=10,MAX=1190,BH=38;            // BH：气泡高度，上下不交叠的就不用互相让位
+  const GAP=8,MIN=10,MAX=950,BH=38;            // BH：气泡高度，上下不交叠的就不用互相让位
   const list=labelQ.slice().sort((a,b)=>a.q.stageX-b.q.stageX);
   list.forEach(L=>{const h=(L.w||0)/2;L.ty=L.q.topY;L.sy=L.q.stageY;L.cur=Math.max(MIN+h,Math.min(MAX-h,L.q.stageX));});
   for(let pass=0;pass<3;pass++){
@@ -585,12 +600,41 @@ function applyLabels(){
 function renderHost(h,now){
   const ov=h.over&&now<h.over.until?h.over:null;
   const c=ov?ov.clip:h.clip;
+  const indoor=h.world?!!h.indoor:true;
+  if(!ov&&h.blend&&window.BlendEngine){
+    const BE=BlendEngine;
+    const up=h.blend.upper,low=h.blend.lower;
+    const maxU=LV.lastKeyTime(up),maxL=low==='none'?0:LV.lastKeyTime(low);
+    const durU=RHYTHM_DUR[h.blend.upperBase]||2400,durL=RHYTHM_DUR[h.blend.lowerBase]||2100;
+    const phaseU=((now+h.phase)%durU)/durU;
+    const tU=maxU*phaseU;
+    const tL=low==='none'?0:(BE.isLoopAction(low)?maxL*(((now+h.phase*1.31)%durL)/durL):maxL);
+    const res=BE.blendActions(up,tU,low,tL,{
+      treadmill:true,showUpperProps:true,showLowerProps:true,showSceneProps:indoor,showFx:true
+    });
+    if(h.blend.lowerBase==='sit'&&res.sampleL&&res.sampleL.props){res.sampleL={...res.sampleL,props:{...res.sampleL.props}};delete res.sampleL.props.chair;}
+    const pose={...res.pose,face:{...res.pose.face,...(h.face||{})}};
+    res.pose=pose;
+    const lp=BE.lowerPropsSvg(res,h.uid),upProps=BE.upperPropsSvg(res,h.uid);
+    const shift=res.dxTread?` transform="translate(${f2(-res.dxTread)} 0)"`:'';
+    const lowerBack=lp.back?`<g${shift}>${lp.back}</g>`:'',lowerFront=lp.front?`<g${shift}>${lp.front}</g>`:'';
+    const body=LV.animals.drawCharacter(pose,h.kind,'all',h.blend.upper);
+    let inner=lowerBack+(upProps.back||'')+body+lowerFront+(upProps.front||'')+BE.offsetUpperFx(res)+BE.lowerFxSvg(res);
+    if(h.held)inner+=heldArt(h.held.def,h.held.colors);
+    h.g.innerHTML=inner;
+    const sk=RG.skeleton(pose);
+    const anchorClip=h.blend.lowerBase==='sit'&&CLIPS.sit?CLIPS.sit:c;
+    if(h.label)layoutLabel(h,sk,pose,anchorClip,phaseU);
+    h.g.setAttribute('transform',h.fit?fitTF(h,anchorClip):comboTF(h,anchorClip));
+    return;
+  }
   if(c.rhythm){
     const cycle=((now+h.phase)%c.dur)/c.dur;
-    const actionT=cycle<.78?(cycle/.78)*c.lastT:c.lastT;
+    const isLoop=window.BlendEngine&&BlendEngine.isLoopAction(c.rhythmId);
+    const actionT=isLoop?cycle*c.lastT:(cycle<.78?(cycle/.78)*c.lastT:c.lastT);
     const raw=LV.sampleAction(c.rhythmId,actionT);
     const pose={...raw.pose,face:{...raw.pose.face,...(ov&&ov.face||{}),...(h.face||{})}};
-    const frame={...raw,id:h.uid,pose};
+    const frame={...raw,id:h.uid,pose,props:stripOutdoorSceneProps(raw.props,indoor)};
     const drawHero=(pp,part)=>LV.animals.drawCharacter(pp,h.kind,part,c.name);
     const drawFriend=(pp,part)=>LV.animals.drawFriend(pp,h.kind,part);
     const theme=['bunny','shiba','frog'].includes(h.kind)?h.kind:'hero';
@@ -648,7 +692,7 @@ const PROP_ART={
       front:`<path d="M46 131 q-3 -13 -9 -19 M62 132 q2 -16 7 -22 M78 132 q-2 -18 -3 -26 M96 132 q3 -20 9 -28 M114 132 q2 -14 8 -20 M132 131 q-2 -16 -7 -22 M150 132 q3 -12 8 -18" fill="none" stroke="#4f9e4e" stroke-width="4" stroke-linecap="round"/>`}
 };
 const propLayer=(inner,cls)=>`<div class="prop ${cls}"><svg viewBox="0 0 200 170" width="200" height="170">${inner}</svg></div>`;
-const propOf=p=>{const m=modeOf();return (m==='action'||m==='noun'||m==='item')?'none':p.place.prop;};
+const propOf=p=>'none';
 function comboHTML(prop){
   const art=PROP_ART[prop]||{};
   return `<div class="combo">${art.back?propLayer(art.back,'back'):''}<div class="critter"><svg viewBox="0 0 210 190" width="210" height="190"><g class="rigHost"></g></svg></div>${art.front?propLayer(art.front,'front'):''}</div>`;
@@ -657,97 +701,89 @@ function comboHTML(prop){
 /* 常驻观众：4 个宿主，随 cheer/sigh 切换剪辑 */
 const audHosts=AUDIENCES.map((a,i)=>fitHostIn(document.getElementById('aud'+(i+1)),a.kind,'idle',84,84));
 
-/* ===== 360° 小镇广场场景：Canvas 剪纸拼贴背景，角色 DOM 仍叠在其上 ===== */
+/* ===== 360° 小镇广场场景：SVG 剪纸拼贴背景，角色 DOM 仍叠在其上 ===== */
 const depthZ=d=>4+Math.round(d*10);      // 远低近高：近处的元素压住远处的
 window.PlazaScene.mount(scene);
 
-/* ===== 360° 深度场：d∈[0,1] 决定落点、大小与遮挡层级；worldX 环绕整个广场 ===== */
-function wrapWorldX(x){const P=window.PlazaScene?PlazaScene.PAN_W:3600;return ((x%P)+P)%P;}
-function wrapDx(a,b){const P=window.PlazaScene?PlazaScene.PAN_W:3600;return ((a-b+P*1.5)%P)-P*.5;}
-function depthSpot(d,wx){
-  const s=.48+.56*d, ay=356+136*d;       // 地面角色脚底严格落在 356~492
-  return {worldX:wrapWorldX(wx||0),ax:wx||0,ay:ay,s:s,d:d,z:depthZ(d)};
-}
-/* 天空带：只有 fly；z-index 2~3，始终压在 z-index:1 的广场画布之上。 */
-function skySpot(d,wx){
-  const s=.30+.32*d;
-  const bodyY=76+118*d;
-  return {worldX:wrapWorldX(wx||0),ax:wx||0,ay:Math.min(299,bodyY+184.5-126.5*s),s:s,d:d,z:2+Math.round(d)};
-}
-/* 视觉包围盒在圆柱世界坐标里判定，跨越 0/3600 接缝时也能正确算横向距离。 */
-function itemBox(sp,hf){
-  const w=105*sp.s, h=(hf||205)*sp.s;
-  return {cx:sp.worldX,w:Math.max(0,w*2-16),y0:sp.ay-h+8,y1:sp.ay-8};
-}
-function boxOverlapWorld(a,b){
-  const xw=(a.w+b.w)/2-Math.abs(wrapDx(a.cx,b.cx));
-  const h=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
-  return (xw>0&&h>0)?xw*h:0;
-}
-function groundOverlap(spots,hf){
-  let sum=0;
-  for(let i=0;i<spots.length;i++){
-    const a=itemBox(spots[i],hf[i]);
-    for(let j=i+1;j<spots.length;j++)sum+=boxOverlapWorld(a,itemBox(spots[j],hf[j]));
+/* ===== 360° 三层视差落点：同层同尺寸，远/中/近分别为 .56/.78/1 ===== */
+function layerW(layer){return (PlazaScene.LAYER_W&&PlazaScene.LAYER_W[layer])||PlazaScene.PAN_W||3600;}
+function layerCfg(layer){return (PlazaScene.LAYER_CFG&&PlazaScene.LAYER_CFG[layer])||PlazaScene.LAYER_CFG.back;}
+function wrapWorldX(x,W){W=W||PlazaScene.PAN_W;return ((x%W)+W)%W;}
+function wrapDx(a,b,W){W=W||PlazaScene.PAN_W;return ((a-b+W*1.5)%W)-W*.5;}
+function layerDist(a,b,W){return Math.abs(wrapDx(a,b,W));}
+function claimLayerX(layer,desired,taken){
+  const W=layerW(layer);
+  const minD=layer==='front'?224:(layer==='mid'?176:132);
+  const offs=[0];
+  for(let k=1;k<=14;k++){offs.push(k*42,-k*42);}
+  for(const off of offs){
+    const x=wrapWorldX(desired+off,W);
+    if(taken.every(u=>layerDist(x,u,W)>=minD))return x;
   }
-  return sum;
-}
-/* 兜底：沿 360° 环形均分。正常按扇区布点本来就不会触发，只作安全网。 */
-function packGround(spots){
-  const P=window.PlazaScene?PlazaScene.PAN_W:3600;
-  shuffle(spots.map((sp,i)=>i)).forEach((si,k)=>{spots[si].worldX=wrapWorldX((k+.5)*P/Math.max(1,spots.length));});
-  return spots;
-}
-/* 分层抽样：把 [0,1] 等分成 n 段各取一个 d 再打散，保证近大远小有层次。 */
-function stratify(n){
-  const out=[];
-  for(let i=0;i<n;i++)out.push((i+Math.random())/n);
-  return shuffle(out);
-}
-/* 地面角色：worldX 固定在各角度扇区里，拒绝采样只调深浅，保证包围盒互不相交。 */
-function spreadGround(n,hf,worldXs){
-  if(!n)return [];
-  let best=null,bestSum=Infinity;
-  for(let tries=0;tries<220;tries++){
-    const ds=stratify(n),spots=[];
-    for(let i=0;i<n;i++)spots.push(depthSpot(ds[i],worldXs[i]));
-    const sum=groundOverlap(spots,hf);
-    if(sum===0)return spots;
-    if(sum<bestSum){bestSum=sum;best=spots;}
+  for(let tries=0;tries<60;tries++){
+    const x=Math.random()*W;
+    if(taken.every(u=>layerDist(x,u,W)>=minD))return x;
   }
-  return packGround(best||[]);
+  return wrapWorldX(desired,W);
 }
+function finishSpot(p,layer,desiredX,ay,taken){
+  const cfg=layerCfg(layer),W=layerW(layer);
+  taken[layer]=taken[layer]||[];
+  const x=claimLayerX(layer,desiredX,taken[layer]);
+  taken[layer].push(x);
+  p.spot={layer:layer,worldX:x,ax:x,ay:ay,s:cfg.scale,z:cfg.z,indoor:!!(p._lm&&p._lm.indoor)};
+  p.worldX=x;
+}
+function needsSceneAnchor(p,mode){
+  if(mode==='place'||mode==='full')return true;
+  return p.pose==='sleep'||p.pose==='sit'||p.place.prop==='in_the_house'||p.place.prop==='on_stool';
+}
+/* 地标落点来自 PlazaScene.LANDMARKS；动作题里的 sleep/sit/watch 等互动动作也锚到长椅、圆凳或室内，
+   其余角色均匀散布在远/中/近三层全景里。 */
 function assignSpots(placements){
-  const P=window.PlazaScene?PlazaScene.PAN_W:3600;
-  const n=placements.length;
-  /* 五个候选分进五个角度扇区；第 0 扇区以当前镜头为中心，保证开场就有目标群可找，
-     其余角色环绕广场分布，鼓励拖动/方向键做 360° 探索。 */
-  const camX=(window.PlazaScene?PlazaScene.getYaw():60)/360*P;
-  const sectorW=P/Math.max(1,n);
-  const slots=shuffle(placements.map((_,i)=>i));
-  placements.forEach((p,i)=>{
-    p.worldX=wrapWorldX(camX-sectorW/2+(slots[i]+.15+Math.random()*.7)*sectorW);
+  const mode=modeOf(),taken={back:[],mid:[],front:[]};
+  const pools={},reuse={};
+  placements.forEach(p=>{
+    if(!needsSceneAnchor(p,mode))return;
+    const arr=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS[p.place.prop])||[];
+    if(!arr.length)return;
+    if(!pools[p.place.prop])pools[p.place.prop]=shuffle(arr.slice());
+    if(!pools[p.place.prop].length){pools[p.place.prop]=shuffle(arr.slice());reuse[p.place.prop]=(reuse[p.place.prop]||0)+1;}
+    const a=pools[p.place.prop].pop();
+    const reused=(reuse[p.place.prop]||0)>0;
+    const jitter=reused?(Math.random()-.5)*150:(Math.random()-.5)*28;
+    p._lm={layer:a.layer,x:a.worldX+jitter,ay:a.ay,indoor:!!a.indoor};
   });
-  const grounded=[],flies=[];
-  placements.forEach(p=>(p.pose==='fly'?flies:grounded).push(p));
-  /* 躺姿（sleep_lie）只占 150 高，其余按 205 保守估 */
-  const hf=grounded.map(p=>{
-    const c=clipFor(p.noun?p.noun.kind:'hero',variantOf(p.pose,propOf(p)));
-    return c&&c.support==='lie'?150:205;
+  placements.forEach(p=>{
+    if(p._lm)finishSpot(p,p._lm.layer,p._lm.x,p._lm.ay,taken);
   });
-  const gs=spreadGround(grounded.length,hf,grounded.map(p=>p.worldX));
-  grounded.forEach((p,i)=>{p.spot=gs[i];p.worldX=p.spot.worldX;});
-  flies.forEach(p=>{
-    const sp=skySpot(Math.random(),p.worldX);
-    p.spot=sp;p.worldX=sp.worldX;
-  });
+  const rest=placements.filter(p=>!p.spot);
+  if(mode==='place'||mode==='full'){
+    rest.forEach(p=>{
+      const layer=rand(['back','mid','front']),cfg=layerCfg(layer);
+      finishSpot(p,layer,Math.random()*layerW(layer),cfg.y,taken);
+    });
+  }else{
+    const order=shuffle(['back','mid','front']),groups={back:[],mid:[],front:[]};
+    rest.forEach((p,i)=>groups[order[i%3]].push(p));
+    Object.keys(groups).forEach(layer=>{
+      const arr=shuffle(groups[layer]),W=layerW(layer),cfg=layerCfg(layer),n=arr.length;
+      arr.forEach((p,k)=>{
+        const slot=(k+.5)*W/Math.max(1,n);
+        const jitter=(Math.random()-.5)*Math.min(130,W/Math.max(1,n)*.3);
+        finishSpot(p,layer,slot+jitter,cfg.y,taken);
+      });
+    });
+  }
+  placements.forEach(p=>{delete p._lm;delete p._fallback;});
 }
 function rand(a){return a[Math.floor(Math.random()*a.length)];}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 /* 连续 12 张；没有命数、没有倒计时，只有"拍对了几张"和"一次就拍对几张" */
 let game={round:0,stageScore:0,total:0,perfect:0,target:null,items:[],
-          state:'menu',attempts:0,hinted:false,recent:[],wrongs:[]};
+          state:'menu',attempts:0,hinted:false,recent:[],wrongs:[],
+          gameMode:'challenge',pos:{noun:true,verb:false,prep:false},session:0};
 
 /* ===== 360° 相机输入与 DOM 角色同步 ===== */
 let dragState=null,lastDragEnd=-1000,inertiaDegPerSec=0,heldRotDir=0,rotBtnDownAt=0,lastCameraT=0;
@@ -777,8 +813,8 @@ function syncItemsToCamera(now){
   if(secEl)secEl.textContent=PlazaScene.sectorLabel();
   for(const p of game.items){
     if(!p.spot||p.spot.worldX==null)continue;
-    const sx=PlazaScene.worldXToScreenX(p.spot.worldX);
-    if(sx<-160||sx>1360){
+    const sx=PlazaScene.worldXToScreenX(p.spot.worldX,p.spot.layer);
+    if(sx<-160||sx>PlazaScene.VIEW_W+160){
       p.el.style.display='none';p.visible=false;
     }else{
       p.el.style.display='';p.el.style.left=(sx-110).toFixed(1)+'px';p.visible=true;
@@ -786,13 +822,16 @@ function syncItemsToCamera(now){
     if(p.host)p.host.hiddenByCamera=!p.visible;
   }
 }
+/* 注意：这里刻意不使用 setPointerCapture()。
+   一旦 viewport 捕获了指针，浏览器会把随后的 pointerup / click 重新定向到 #viewport，
+   .item 上的 click 监听器就永远收不到事件，点选正确答案会变成"没反应"。
+   改为在 window 上监听 move/up/cancel，拖动照样能在指针移出 viewport 后继续追踪。 */
 viewport.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   dragState={id:e.pointerId,startX:e.clientX,lastX:e.clientX,totalDx:0,lastT:performance.now(),vel:0};
   inertiaDegPerSec=0;viewport.classList.add('dragging');
-  try{viewport.setPointerCapture(e.pointerId);}catch(err){}
 });
-viewport.addEventListener('pointermove',e=>{
+window.addEventListener('pointermove',e=>{
   if(!dragState||e.pointerId!==dragState.id)return;
   const now=performance.now(),dx=e.clientX-dragState.lastX;
   dragState.lastX=e.clientX;dragState.totalDx=e.clientX-dragState.startX;
@@ -811,8 +850,8 @@ function endViewportDrag(e){
   }
   dragState=null;viewport.classList.remove('dragging');
 }
-viewport.addEventListener('pointerup',endViewportDrag);
-viewport.addEventListener('pointercancel',endViewportDrag);
+window.addEventListener('pointerup',endViewportDrag);
+window.addEventListener('pointercancel',endViewportDrag);
 viewport.addEventListener('wheel',e=>{
   if(!rotateInputAllowed())return;
   e.preventDefault();
@@ -826,6 +865,8 @@ function bindRotButton(sel,dir){
   btn.addEventListener('pointerdown',e=>{
     e.preventDefault();e.stopPropagation();
     heldRotDir=dir;rotBtnDownAt=performance.now();btn.classList.add('holding');dismissDragHint();
+    /* 这里保留指针捕获：旋转按钮自身就是 click 目标，捕获不会像 #viewport 那样把
+       click 抢走；而按住按钮拖到按钮外时还要靠 lostpointercapture 松开 heldRotDir。 */
     try{btn.setPointerCapture(e.pointerId);}catch(err){}
   });
   const release=e=>{
@@ -855,7 +896,7 @@ window.addEventListener('blur',()=>rotKeys.clear());
 /* ============================================================
    单局生命周期（依据《L0 小游戏设计与提案规范》第五节）
    入口 → 12 张连续线索（认角色 / 看动作 / 找位置 / 全都拍）→ 结算 → 星星
-   - 每张一条线索、一组同屏 5 个候选；不计时、不扣命，拍错只做教学反馈后原地再来
+   - 每张一条线索、12~18 个环绕广场的候选；不计时、不扣命，拍错只做教学反馈后原地再来
    - 结算只保留"完赛"一种：拍对数、一次就拍对、错过的词
    - 星星：只给首胜，重玩只记最好成绩
    ============================================================ */
@@ -863,7 +904,20 @@ const SAVE_KEY='ispy_master_save_v1';
 
 function loadSave(){try{const o=JSON.parse(localStorage.getItem(SAVE_KEY));return o&&typeof o==='object'?{cleared:!!o.cleared,best:o.best|0}:{cleared:false,best:0};}catch(e){return {cleared:false,best:0};}}
 function saveSave(o){try{localStorage.setItem(SAVE_KEY,JSON.stringify(o));}catch(e){}}
-function modeOf(){return ROUND_PLAN[game.round]||'full';}
+function modeOf(){
+  if(game.gameMode!=='free')return ROUND_PLAN[game.round]||'full';
+  const n=!!game.pos.noun,v=!!game.pos.verb,p=!!game.pos.prep;
+  if(v&&p)return 'full';
+  if(n&&v)return 'action';
+  if(n&&p)return 'place';
+  if(v)return 'action';
+  if(p)return 'place';
+  return 'noun';
+}
+function roundCount(){
+  const mode=modeOf();
+  return (mode==='noun'||mode==='item')?12+Math.floor(Math.random()*5):12+Math.floor(Math.random()*7);
+}
 function clueEn(t,mode){
   if(mode==='item')return t.item.w;
   if(mode==='noun')return t.noun.w;
@@ -892,7 +946,7 @@ function diffVariants(t,mode){
   };
   // 名词关（练习）：同一个姿势，只换是谁
   if(mode==='noun'){
-    NOUNS.filter(n=>n.w!==t.noun.w).forEach(n=>add({noun:n,pose:'stand',place:t.place},'noun'));
+    NOUNS.filter(n=>n.w!==t.noun.w).forEach(n=>add({noun:n,pose:t.verb.pose,place:t.place},'noun'));
     return out;
   }
   // 差「做什么」：谁与哪里都不变
@@ -909,101 +963,116 @@ function diffVariants(t,mode){
   });
   return out;
 }
-function buildScene(count){
-  if(modeOf()==='item')return buildItemScene(count);
-  document.querySelectorAll('#scene .item').forEach(e=>e.remove());
-  game.items=[];
-  const t=game.target,mode=modeOf(),placements=[];
-  placements.push({noun:t.noun,pose:t.verb.pose,place:t.place,target:true});
-  /* 干扰项按“换动作 / 换位置 / 换谁”三类轮流取，避免整屏都是同一种动物 */
-  const pool=diffVariants(t,mode),byCat={verb:[],place:[],noun:[]};
-  pool.forEach(o=>{if(byCat[o.cat])byCat[o.cat].push(o);});
-  Object.keys(byCat).forEach(k=>shuffle(byCat[k]));
-  /* 天空只留两只鸟：多出来的飞行动作一律不取（同一题里飞=鸟） */
-  const flyCount=()=>placements.filter(p=>p.pose==='fly').length;
-  const catOrder=(mode==='noun')?['noun']:['verb','place','noun'];
-  for(let i=0;placements.length<count&&i<count*4;i++){
-    const arr=byCat[catOrder[i%catOrder.length]];
-    while(arr&&arr.length){
-      const o=arr.shift();
-      if(o.pose==='fly'&&flyCount()>=2)continue;
-      placements.push(o);break;
-    }
-  }
-  const used={};
-  placements.forEach(p=>{used[p.noun.w+'|'+p.pose+'|'+p.place.prop]=1;});
-  if(placements.length<count){
-    // 补位也只准「恰好差一项」：差两项会让题目变简单，绝不放宽
-    const allowVerb=(mode==='action'||mode==='full'),allowPlace=(mode==='place'||mode==='full');
-    const rest=COMBOS.map(c=>{
-      const o={noun:c.noun,pose:c.verb.pose,place:c.place};
-      const dn=o.noun.w!==t.noun.w,dv=o.pose!==t.verb.pose,dp=o.place.prop!==t.place.prop;
-      const d=(dn?1:0)+(dv?1:0)+(dp?1:0);
-      const ok=(dn&&!dv&&!dp)||(dv&&allowVerb&&!dn&&!dp)||(dp&&allowPlace&&!dn&&!dv);
-      return {o,d,ok};
-    }).filter(x=>x.ok&&x.d===1).sort((a,b)=>a.d-b.d);
-    let i=0;
-    while(placements.length<count&&i<rest.length){
-      const o=rest[i++].o,k=o.noun.w+'|'+o.pose+'|'+o.place.prop;
-      if(used[k])continue;
-      if(o.pose==='fly'&&flyCount()>=2)continue;
-      used[k]=1;placements.push(o);
-    }
-  }
-  /* 布点：目标与干扰项走同一套规则（同样随机、同样避让），不许把答案摆得特别显眼或特别隐蔽 */
+function specMatches(o,t,mode){
+  if(mode==='item')return !!(o.held&&o.held.def.w===t.item.w);
+  if(o.noun.w!==t.noun.w)return false;
+  if(mode==='noun')return true;
+  if(mode!=='action'&&o.place.prop!==t.place.prop)return false;
+  if(mode!=='place'&&o.pose!==t.verb.pose)return false;
+  return true;
+}
+function placementKey(o){return o.noun.w+'|'+o.pose+'|'+o.place.prop+(o.held?'|'+o.held.def.w:'');}
+function modeKey(o,mode){
+  if(mode==='item')return o.held?o.held.def.w:placementKey(o);
+  if(mode==='noun')return placementKey(o);
+  if(mode==='action')return o.noun.w+'|'+o.pose;
+  if(mode==='place')return o.noun.w+'|'+o.place.prop;
+  return placementKey(o);
+}
+const UPPER_BLEND_POSES={eat:1,drink:1,sing:1,listen:1,look:1,watch:1,cut:1,draw:1};
+function blendFor(p){
+  if(!window.BlendEngine||!UPPER_BLEND_POSES[p.pose]||p.pose==='hold')return null;
+  const seated=p.place.prop==='on_bench'||p.place.prop==='on_stool';
+  let lowerBase='none';
+  if(seated)lowerBase='sit';
+  else if(p.place.prop==='in_the_house'&&(p.pose==='watch'||p.pose==='listen')&&Math.random()<.6)lowerBase='sit';
+  else if(Math.random()<.38)lowerBase='walk';
+  const upper=BlendEngine.loopVariantOf(p.pose)||p.pose;
+  const lower=lowerBase==='none'?'none':(BlendEngine.loopVariantOf(lowerBase)||lowerBase);
+  return {upper,lower,upperBase:p.pose,lowerBase,seated};
+}
+function renderRoundItems(placements,mode){
   assignSpots(placements);
   shuffle(placements).forEach((p,idx)=>{
     const sp=p.spot,el=document.createElement('div');
     el.className='item';
-    el.dataset.idx=idx;el.dataset.pose=p.pose;
-    /* .combo 的 transform-origin 是 50% 90%（局部 110 / 184.5）。缩放不会挪动这个原点，
-       所以把盒子左上角放在 (ax-110, ay-184.5)，锚点就精确落在 (ax, ay) 上。 */
-    el.style.left=(PlazaScene.worldXToScreenX(sp.worldX)-110).toFixed(1)+'px';el.style.top=(sp.ay-184.5).toFixed(1)+'px';
+    el.dataset.idx=idx;el.dataset.pose=p.pose;el.dataset.layer=sp.layer;el.dataset.worldX=sp.worldX.toFixed(1);
+    el.style.left=(PlazaScene.worldXToScreenX(sp.worldX,sp.layer)-110).toFixed(1)+'px';
+    el.style.top=(sp.ay-184.5).toFixed(1)+'px';
     el.style.zIndex=sp.z;
-    /* 答案标记只放在 dataset 里（测试/无障碍用），气泡文案不带星号，免得 hover 就露答案 */
     if(p.target)el.dataset.target='1';
-    const label=p.noun.w+(mode==='noun'||mode==='place'?'':' · '+POSE_WORD[p.pose])+(mode==='noun'||mode==='action'?'':' · '+p.place.w);
-    el.innerHTML=comboHTML(propOf(p))+`<div class="bubble">${label}</div>`;
+    let label;
+    if(mode==='item')label=p.held.def.w;
+    else label=p.noun.w+(mode==='noun'||mode==='place'?'':' · '+POSE_WORD[p.pose])+(mode==='noun'||mode==='action'?'':' · '+p.place.w);
+    el.innerHTML=comboHTML('none')+`<div class="bubble">${label}</div>`;
     const combo=el.querySelector('.combo');
     combo.style.transform='scale('+sp.s.toFixed(3)+')';combo.style.transformOrigin='50% 90%';
     scene.appendChild(el);
-    p.el=el;p.host=makeHost(el.querySelector('.rigHost'),p.noun.kind,mode==='noun'?'idle':variantOf(p.pose,propOf(p)),propOf(p),null);
+    const clip=mode==='item'?'hold':variantOf(p.pose,'none');
+    p.el=el;p.host=makeHost(el.querySelector('.rigHost'),p.noun.kind,clip,'none',null,p.held||null);
+    p.host.world=true;p.host.indoor=!!sp.indoor;p.host.blend=blendFor(p);
     p.host.label={el:el.querySelector('.bubble'),item:el,sc:sp.s,w:0};
     game.items.push(p);
     el.addEventListener('click',()=>onShoot(p));
   });
   game.targetItem=placements.find(p=>p.target);
 }
+function buildScene(count){
+  if(modeOf()==='item')return buildItemScene(count);
+  document.querySelectorAll('#scene .item').forEach(e=>e.remove());
+  game.items=[];
+  const t=game.target,mode=modeOf(),placements=[];
+  const target={noun:t.noun,pose:t.verb.pose,place:t.place,target:true};
+  placements.push(target);
+  const used={};used[modeKey(target,mode)]=1;
+  const addOne=raw=>{
+    const o={noun:raw.noun,pose:raw.pose,place:normalizePlaceFor(raw.pose,raw.place)};
+    const k=modeKey(o,mode);
+    if(used[k]||specMatches(o,t,mode)||!validCombo(o.noun.kind,o.pose,o.place.prop))return false;
+    used[k]=1;placements.push(o);return true;
+  };
+  /* 先放 3~5 个“只差一项”的近干扰，再用大量随机合法组合拉开名词、动作、地标和图层多样性。 */
+  const close=shuffle(diffVariants(t,mode).filter(o=>!specMatches(o,t,mode)));
+  const closeNeed=Math.min(close.length,mode==='noun'?4:5);
+  for(let i=0;i<closeNeed;i++)addOne(close[i]);
+  const pool=shuffle(COMBOS.slice());
+  const layerOfPlace=prop=>(((PlazaScene.LANDMARKS||{})[prop]||[])[0]||{}).layer;
+  const represented=()=>new Set(placements.map(o=>layerOfPlace(o.place.prop)));
+  for(const layer of ['back','mid','front']){
+    if(placements.length>=count)break;
+    if(represented().has(layer))continue;
+    const c=pool.find(c=>{const o={noun:c.noun,pose:c.verb.pose,place:c.place};return layerOfPlace(c.place.prop)===layer&&!used[modeKey(o,mode)]&&!specMatches(o,t,mode);});
+    if(c)addOne({noun:c.noun,pose:c.verb.pose,place:c.place});
+  }
+  let pass=0;
+  while(placements.length<count&&pass<3){
+    for(const c of pool){
+      if(placements.length>=count)break;
+      addOne({noun:c.noun,pose:c.verb.pose,place:c.place});
+    }
+    pass++;
+  }
+  placements.length=Math.min(placements.length,count);
+  renderRoundItems(placements,mode);
+}
 
-/* item 题：同一只动物，5 件互不相同的物品；整屏只掷一次骰子决定偶发变色。 */
+/* item 题：12~16 个角色横跨三层，动物和手持物尽量多样；目标物品只出现一次。 */
 function buildItemScene(count){
   document.querySelectorAll('#scene .item').forEach(e=>e.remove());
   game.items=[];
   const t=game.target,placements=[];
-  const defs=[t.item].concat(shuffle(HELD.filter(h=>h.w!==t.item.w)).slice(0,count-1));
-  const useAlt=Math.random()<0.3,altAt=useAlt?Math.floor(Math.random()*defs.length):-1;
-  const palette=defs.map((d,i)=>(i===altAt&&d.alt)?d.alt:d.main);
-  defs.forEach((d,i)=>placements.push({noun:t.noun,pose:'hold',place:t.place,
-    held:{def:d,colors:palette[i]},target:d.w===t.item.w}));
-  assignSpots(placements);
-  shuffle(placements).forEach((p,idx)=>{
-    const sp=p.spot,el=document.createElement('div');
-    el.className='item';
-    el.dataset.idx=idx;el.dataset.pose='hold';
-    el.style.left=(PlazaScene.worldXToScreenX(sp.worldX)-110).toFixed(1)+'px';el.style.top=(sp.ay-184.5).toFixed(1)+'px';
-    el.style.zIndex=sp.z;
-    if(p.target)el.dataset.target='1';
-    const label=p.held.def.w;
-    el.innerHTML=comboHTML('none')+`<div class="bubble">${label}</div>`;
-    const combo=el.querySelector('.combo');
-    combo.style.transform='scale('+sp.s.toFixed(3)+')';combo.style.transformOrigin='50% 90%';
-    scene.appendChild(el);
-    p.el=el;p.host=makeHost(el.querySelector('.rigHost'),p.noun.kind,'hold','none',null,p.held);
-    p.host.label={el:el.querySelector('.bubble'),item:el,sc:sp.s,w:0};
-    game.items.push(p);
-    el.addEventListener('click',()=>onShoot(p));
-  });
-  game.targetItem=placements.find(p=>p.target);
+  const useAlt=Math.random()<0.3;
+  const colorsFor=(d,i)=>(useAlt&&i===0&&d.alt)?d.alt:d.main;
+  placements.push({noun:rand(NOUNS.filter(n=>n.kind!=='bird')),pose:'hold',place:t.place,
+    held:{def:t.item,colors:t.item.main},target:true});
+  const itemPool=shuffle(HELD.filter(h=>h.w!==t.item.w));
+  const animalPool=NOUNS.filter(n=>n.kind!=='bird');
+  for(let i=0;placements.length<count;i++){
+    const d=itemPool[i%itemPool.length];
+    placements.push({noun:rand(animalPool),pose:'hold',place:rand(PLACES),
+      held:{def:d,colors:colorsFor(d,i)},target:false});
+  }
+  renderRoundItems(placements,'item');
 }
 
 /* ---- 反馈 ---- */
@@ -1053,8 +1122,14 @@ function renderInstruction(t,mode){
 
 /* ===== 进度与幕间 ===== */
 function updateProgress(){
-  $('#levelInfo').innerHTML='第 '+(game.round+1)+' / '+ROUND_PLAN.length+' 张';
-  $('#levelProgress .lab').textContent='拍照进度';
+  if(game.gameMode==='free'){
+    $('#levelInfo').innerHTML='自由模式 · 第 '+(game.round+1)+' 张<small>已拍对 '+game.stageScore+' 张</small>';
+    $('#levelProgress .lab').textContent='连续练习';
+    $('#dots').innerHTML='';
+    return;
+  }
+  $('#levelInfo').innerHTML='挑战模式 · 第 '+(game.round+1)+' / '+ROUND_PLAN.length+' 张<small>已拍对 '+game.stageScore+' 张</small>';
+  $('#levelProgress .lab').textContent='拍摄进度';
   $('#dots').innerHTML=Array.from({length:ROUND_PLAN.length},(_,i)=>'<div class="pdot '+(i<=game.round?'done':'')+'"></div>').join('');
 }
 /* 分站幕间横幅已取消；DOM 保留，函数留成安全空实现（不会被调用） */
@@ -1064,7 +1139,7 @@ function showBanner(n,cb){if(cb)cb();}
 function makeTarget(c){
   game.recent.push(c.noun.w+'|'+c.verb.w+'|'+c.place.prop);
   if(game.recent.length>10)game.recent.shift();
-  return {noun:c.noun,verb:c.verb,place:c.place};
+  return {noun:c.noun,verb:c.verb,place:normalizePlaceFor(c.verb.pose,c.place)};
 }
 /* 抽题时保证“只差一项”的干扰项够用：frog swim 只有 water 一个合法位置，
    放在找位置那站就会凑不满，所以先把候选按可用干扰项数筛一遍。 */
@@ -1075,7 +1150,7 @@ function makeItemTarget(){
   if(!pool.length)pool=HELD;
   const item=rand(pool),noun=rand(kinds);
   game.recent.push('item|'+item.w);if(game.recent.length>10)game.recent.shift();
-  return {noun:noun,verb:VERBS.find(v=>v.pose==='stand'),place:PLACES.find(p=>p.prop==='grass'),item:item};
+  return {noun:noun,verb:VERBS.find(v=>v.pose==='stand'),place:PLACES.find(p=>p.prop==='on_grass'),item:item};
 }
 function pickTarget(){
   const mode=modeOf();
@@ -1083,8 +1158,6 @@ function pickTarget(){
   const placeCount=pose=>PLACES.filter(p=>(PLACE_VERBS[p.prop]||[]).indexOf(pose)>=0).length;
   let pool=COMBOS.filter(c=>validCombo(c.noun.kind,c.verb.pose,c.place.prop));
   if(mode==='action')pool=pool.filter(c=>['fly','swim'].indexOf(c.verb.pose)<0);
-  /* 认角色那张只换"是谁"：目标自己也用站姿，和干扰项完全同款，全靠认动物 */
-  if(mode==='noun')pool=pool.filter(c=>c.verb.pose==='stand');
   /* 找位置：只出"该动作在 ≥3 个地点都合法"的题，否则凑不满只差地点的干扰项 */
   if(mode==='place')pool=pool.filter(c=>placeCount(c.verb.pose)>=3);
   /* 任何题型都要求同屏能凑满 5 个"恰好差一项"的候选；凑不满的题直接不出，
@@ -1102,7 +1175,7 @@ function ask(){
   renderRef(t,mode);renderInstruction(t,mode);
   /* 认角色那张考"听到 bear → 认出 bear 这个词"，所以那张五个词标签常显 */
   scene.classList.toggle('nounStage',mode==='noun'||mode==='item');
-  buildScene(5);
+  buildScene(roundCount());
   game.state='playing';
   speakSeq([clueEn(t,mode)]);   // 题目阶段必须听到词：这是"先听再找"的教学前提
   SFX.focus();
@@ -1116,6 +1189,7 @@ function clearSceneItems(){
   game.items=[];game.targetItem=null;
 }
 function startGame(){
+  game.session++;
   game.round=0;game.stageScore=0;game.total=0;game.perfect=0;
   game.wrongs=[];game.recent=[];game.attempts=0;game.hinted=false;
   initAudio();startBGM();duckBGM(false);
@@ -1130,7 +1204,7 @@ function startGame(){
   game.target=pickTarget();ask();
 }
 function nextRound(){
-  if(game.round+1>=ROUND_PLAN.length)return settle();
+  if(game.gameMode!=='free'&&game.round+1>=ROUND_PLAN.length)return settle();
   game.round++;
   updateProgress();
   game.target=pickTarget();
@@ -1154,6 +1228,7 @@ function onShoot(item){
 }
 
 function success(){
+  const session=game.session;
   game.state='feedback';doFlash();SFX.shutter();SFX.correct();
   const mode=modeOf(),t=game.target;
   audience('cheer');stars();game.targetItem.el.classList.add('pop','focused');
@@ -1163,9 +1238,9 @@ function success(){
   updateProgress();
   const said=clueEn(t,mode);
   toast('📸 咔嚓！','good',900);
-  setTimeout(()=>{SFX.cheer();toast('🔊 '+said,'',1350);speakSeq([said,'Nice shot!']);},240);
-  setTimeout(()=>{cutCover.classList.remove('go');void cutCover.offsetWidth;cutCover.classList.add('go');SFX.shutter();},2550);
-  setTimeout(()=>{clearFocus();nextRound();},2870);
+  setTimeout(()=>{if(game.session!==session)return;SFX.cheer();toast('🔊 '+said,'',1350);speakSeq([said,'Nice shot!']);},240);
+  setTimeout(()=>{if(game.session!==session)return;cutCover.classList.remove('go');void cutCover.offsetWidth;cutCover.classList.add('go');SFX.shutter();},2550);
+  setTimeout(()=>{if(game.session!==session)return;clearFocus();nextRound();},2870);
 }
 
 /* 拍错的教学三段式：错在哪 → 正确是什么 → 下一步（不扣命、不换题、不重建场景） */
@@ -1181,6 +1256,7 @@ function diffHint(item,t,mode){
 }
 function wrong(item){
   if(game.state!=='playing')return;
+  const session=game.session;
   game.state='feedback';
   const t=game.target,mode=modeOf();
   game.attempts++;SFX.shutter();setTimeout(()=>{SFX.wrong();audience('sigh');},150);
@@ -1190,12 +1266,14 @@ function wrong(item){
   toast('❌ '+what,'bad',1500);speak(what);
   // 2) 正确是什么：高亮目标并朗读正确线索
   setTimeout(()=>{
+    if(game.session!==session)return;
     item.el.classList.remove('shake','focused');showBubble(item.el,false);   // 第二阶段只留正确答案亮着
-    if(game.targetItem){PlazaScene.panToWorldX(game.targetItem.spot.worldX);game.targetItem.el.classList.add('hint','focused');showBubble(game.targetItem.el,true);}
+    if(game.targetItem){inertiaDegPerSec=0;PlazaScene.panToWorldX(game.targetItem.spot.worldX,game.targetItem.spot.layer);game.targetItem.el.classList.add('hint','focused');showBubble(game.targetItem.el,true);}
     toast('✅ '+clueZh(t,mode)+' · '+clueEn(t,mode),'',1900);speakSeq([clueEn(t,mode)]);
   },1150);
   // 3) 下一步：收掉高亮，回到同一题继续找
   setTimeout(()=>{
+    if(game.session!==session)return;
     clearFocus();
     game.wrongs.push(clueEn(t,mode));
     game.state='playing';
@@ -1203,7 +1281,7 @@ function wrong(item){
 }
 function useHint(){
   if(game.state!=='playing'||game.hinted)return;
-  game.hinted=true;PlazaScene.panToWorldX(game.targetItem.spot.worldX);game.targetItem.el.classList.add('hint','focused');
+  game.hinted=true;inertiaDegPerSec=0;PlazaScene.panToWorldX(game.targetItem.spot.worldX,game.targetItem.spot.layer);game.targetItem.el.classList.add('hint','focused');
   toast('💡 看闪烁的角色！就是它','',2000);speak('Look at the shining one!');
 }
 
@@ -1230,12 +1308,33 @@ function settle(){
 
 /* ===== 启动与按钮 ===== */
 function backToMenu(){
+  game.session++;
   game.state='menu';
   clearSceneItems();
   $('#result').classList.add('hidden');$('#menu').classList.remove('hidden');duckBGM(false);
   $('#dots').innerHTML='';
   audience('cheer');
 }
+function posCount(){return (game.pos.noun?1:0)+(game.pos.verb?1:0)+(game.pos.prep?1:0);}
+function updateModeUI(){
+  $('#modeChallenge').classList.toggle('sel',game.gameMode==='challenge');
+  $('#modeFree').classList.toggle('sel',game.gameMode==='free');
+  document.querySelectorAll('.posChip').forEach(ch=>{
+    ch.classList.toggle('sel',!!game.pos[ch.dataset.pos]);
+  });
+}
+$('#modeChallenge').addEventListener('click',()=>{SFX.btn();game.gameMode='challenge';updateModeUI();});
+$('#modeFree').addEventListener('click',()=>{SFX.btn();game.gameMode='free';updateModeUI();});
+document.querySelectorAll('.posChip').forEach(ch=>{
+  ch.addEventListener('click',()=>{
+    if(game.gameMode!=='free')game.gameMode='free';
+    const key=ch.dataset.pos;
+    if(game.pos[key]&&posCount()<=1){toast('至少选择 1 种词性','bad',1100);return;}
+    game.pos[key]=!game.pos[key];SFX.btn();updateModeUI();
+  });
+});
+updateModeUI();
+$('#menuBtn').addEventListener('click',()=>{SFX.btn();backToMenu();});
 $('#startBtn').addEventListener('click',()=>{SFX.btn();startGame();});
 $('#againBtn').addEventListener('click',()=>{SFX.btn();startGame();});
 $('#homeBtn').addEventListener('click',()=>{SFX.btn();backToMenu();});
@@ -1266,7 +1365,7 @@ document.addEventListener('keydown',e=>{
   if(game.state!=='playing')return;
   if(e.key==='h'||e.key==='H'){useHint();return;}
   if(e.key>='1'&&e.key<='5'){
-    const visible=game.items.filter(p=>p.visible).sort((a,b)=>PlazaScene.worldXToScreenX(a.spot.worldX)-PlazaScene.worldXToScreenX(b.spot.worldX));
+    const visible=game.items.filter(p=>p.visible).sort((a,b)=>PlazaScene.worldXToScreenX(a.spot.worldX,a.spot.layer)-PlazaScene.worldXToScreenX(b.spot.worldX,b.spot.layer));
     const it=visible[+e.key-1];if(it)onShoot(it);
   }
 });

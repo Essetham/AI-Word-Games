@@ -350,7 +350,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += bed();
+        if (p.bed) back += bed();
         if (p.sun) back += (id === 'sleep' || id === 'sleep-loop') ? P('M832 390 a46 46 0 1 0 0 92 a34 34 0 1 1 0 -92Z', '#fff3b0', INK, 4) : R(760, 360, 140, 150, '#dff3ff', INK, 5, 4) + C(830, 430, 34, '#ffd55f', INK, 3);
         if (p.clock) back += R(728, 500, 46, 46, '#fff8e8', INK, 4, 6) + C(751, 523, 15, '#fff', INK, 3) + P('M751 523 V512 M751 523 l8 4', 'none', INK, 3);
         if (p.clock === 'ring') back += P('M700 470 q-16 -12 -4 -28 M790 470 q16 -12 4 -28', 'none', '#ef6f56', 5);
@@ -366,7 +366,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += `<g>${R(800, 380, 20, 120, '#8b6244')}${C(810, 330, 56, '#6fb37a', INK, 4)}${C(765, 355, 40, '#7fc08a', INK, 4)}${C(852, 352, 40, '#7fc08a', INK, 4)}</g>`;
+        if (p.tree) back += `<g>${R(800, 380, 20, 120, '#8b6244')}${C(810, 330, 56, '#6fb37a', INK, 4)}${C(765, 355, 40, '#7fc08a', INK, 4)}${C(852, 352, 40, '#7fc08a', INK, 4)}</g>`;
         if (p.bird === 'sit') back += `<g>${E(806, 292, 16, 11, '#ffd66d', INK, 3)}${C(822, 282, 9, '#ffd66d', INK, 3)}${P('M830 282 l10 2 -10 4', 'none', INK, 3)}</g>`;
         if (p.sight) front += P(`M${n(H.head.x + 22)} ${n(H.head.y - 4)} L806 292`, 'none', INK, 3).replace('stroke-width="3"', 'stroke-width="3" stroke-dasharray="7 9"');
     } while (false);
@@ -379,7 +379,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += `<g>${C(650, 500, 46, '#6fb37a', INK, 4)}${C(700, 480, 52, '#7fc08a', INK, 4)}${C(748, 510, 40, '#6fb37a', INK, 4)}</g>`;
+        if (p.bush) back += `<g>${C(650, 500, 46, '#6fb37a', INK, 4)}${C(700, 480, 52, '#7fc08a', INK, 4)}${C(748, 510, 40, '#6fb37a', INK, 4)}</g>`;
         const wing = (x, y, s) => G(T(x, y, 0, s),
           E(-22, -10, 22, 17, '#ff9f6b', INK, 3, -28) + E(22, -10, 22, 17, '#ff9f6b', INK, 3, 28) +
           E(-15, 12, 13, 10, '#ffd66d', INK, 3, -30) + E(15, 12, 13, 10, '#ffd66d', INK, 3, 30) +
@@ -403,7 +403,7 @@
     let back = '', front = '';
     do {
         const on = p.tv === 'on';
-        back += `<g>${R(296, 440, 94, 130, '#e58f86', INK, 4, 14)}${R(300, 560, 220, 52, '#f0a8a0', INK, 4, 14)}${R(700, 320, 180, 124, '#2b3a48', INK, 4, 8)}${R(712, 332, 156, 96, on ? '#bfe9ff' : '#9fb5c2', 'none', 0, 4)}${R(770, 444, 50, 22, '#56697a')}</g>`;
+        if (p.sofa || p.tv) back += `<g>${R(296, 440, 94, 130, '#e58f86', INK, 4, 14)}${R(300, 560, 220, 52, '#f0a8a0', INK, 4, 14)}${R(700, 320, 180, 124, '#2b3a48', INK, 4, 8)}${R(712, 332, 156, 96, on ? '#bfe9ff' : '#9fb5c2', 'none', 0, 4)}${R(770, 444, 50, 22, '#56697a')}</g>`;
         if (on) back += C(760, 380, 14, '#ef6f7e', INK, 3) + C(820, 400, 8, '#ffd66d', INK, 2);
         if (p.popcorn === 'hand') front += G(T(H.rightHand.x, H.rightHand.y), R(-22, -6, 44, 36, '#ef8f6a', INK, 3, 4) + C(-10, -12, 8, '#fff8e8', INK, 2) + C(4, -18, 8, '#fff8e8', INK, 2) + C(12, -8, 7, '#fff8e8', INK, 2));
         if (p.remote === 'lap') front += G(T(440, 565, -10), R(-7, -16, 14, 34, '#56697a', INK, 3, 3));
@@ -418,8 +418,8 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += `<g>${R(580, 548, 140, 14, '#c9975e')}${P('M596 562 V676 M704 562 V676', 'none', '#c9975e', 10)}</g>`;
-        back += `<g>${R(606, 486, 96, 66, '#ff8a65', INK, 4, 12)}${C(644, 519, 20, '#fff3de', INK, 3)}${R(676, 496, 20, 12, p.radio === 'on' ? '#5fd06a' : '#8fa1ab', INK, 2, 3)}</g>`;
+        if (p.table) back += `<g>${R(580, 548, 140, 14, '#c9975e')}${P('M596 562 V676 M704 562 V676', 'none', '#c9975e', 10)}</g>`;
+        if (p.radio) back += `<g>${R(606, 486, 96, 66, '#ff8a65', INK, 4, 12)}${C(644, 519, 20, '#fff3de', INK, 3)}${R(676, 496, 20, 12, p.radio === 'on' ? '#5fd06a' : '#8fa1ab', INK, 2, 3)}</g>`;
         if (p.arcs) {
           const ear = { x: H.head.x + 26, y: H.head.y + 6 }, mid = { x: (ear.x + 600) / 2, y: 470 };
           front += FX.wave({ x: mid.x, y: mid.y, a: 180, s: 1.3 }) + FX.wave({ x: mid.x + 36, y: mid.y - 6, a: 180, s: 1.6 });
@@ -448,7 +448,8 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        const s = p.swing || { a: 0 };
+        if (!p.swing) break;
+        const s = p.swing;
         const g = wm.swingGeometry(s.a);
         const P0 = wm.SWING.pivot;
         const seatAt = s.empty ? { x: P0.x, y: P0.y + wm.SWING.length } : { x: (g.ropeEnds[0].x + g.ropeEnds[1].x) / 2, y: (g.ropeEnds[0].y + g.ropeEnds[1].y) / 2 };
@@ -471,7 +472,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += `<g>${P('M700 470 L650 690 M700 470 L750 690 M660 600 H740', 'none', '#8b6244', 9)}${R(640, 320, 120, 150, '#fffaf0', INK, 5, 3)}</g>`;
+        if (p.easel) back += `<g>${P('M700 470 L650 690 M700 470 L750 690 M660 600 H740', 'none', '#8b6244', 9)}${R(640, 320, 120, 150, '#fffaf0', INK, 5, 3)}</g>`;
         if (th) {
           if (p.canvas >= 2) back += themedCanvasArt(th, p.canvas);
         } else {
@@ -520,7 +521,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += `<g>${R(500, 500, 210, 64, '#dfe9ec', INK, 5, 8)}${R(490, 490, 230, 16, '#fff', INK, 4, 6)}${P('M620 490 V420 H600 M600 420 V440', 'none', '#9fb5c2', 10)}</g>`;
+        if (p.sink) back += `<g>${R(500, 500, 210, 64, '#dfe9ec', INK, 5, 8)}${R(490, 490, 230, 16, '#fff', INK, 4, 6)}${P('M620 490 V420 H600 M600 420 V440', 'none', '#9fb5c2', 10)}</g>`;
         if (p.water === 'stream') back += P('M600 442 V500', 'none', '#58bdd1', 9);
         if (p.foam) front += C(590, 512, 15, '#fff', INK, 3) + C(624, 522, 12, '#fff', INK, 3) + C(574, 524, 11, '#fff', INK, 3) + C(606, 536, 9, '#fff', INK, 2);
         if (p.dirt) front += [[-5, -4, 7], [5, 3, 6], [-2, 8, 5]].map(([dx, dy, r]) => C(H.leftHand.x + dx, H.leftHand.y + dy, r, '#8b6a4a') + C(H.rightHand.x - dx, H.rightHand.y + dy, r, '#8b6a4a')).join('');
@@ -535,7 +536,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += ctx.directorChair ? directorChairSide() : th ? themedSeat(th) : chair();
+        if (p.chair) back += ctx.directorChair ? directorChairSide() : th ? themedSeat(th) : chair();
     } while (false);
     return { back, front };
   }
@@ -615,12 +616,12 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += `<g>${C(650, 430, 42, '#6fb37a', INK, 4)}${C(700, 440, 46, '#7fc08a', INK, 4)}</g>`;
+        if (p.bush) back += `<g>${C(650, 430, 42, '#6fb37a', INK, 4)}${C(700, 440, 46, '#7fc08a', INK, 4)}</g>`;
         if (p.star !== 'raised') {
           back += th
             ? G(T(672, 416, 0, 1.15), themedTreasure(th, 0, 0))
             : G(T(672, 416, 0, 1.15), `<path d="M0 -26 L7 -8 L26 -8 L11 4 L17 24 L0 12 L-17 24 L-11 4 L-26 -8 L-7 -8Z" fill="#ffd66d" stroke="${INK}" stroke-width="4"/>`);
-          back += C(676, 476, 44, '#6fb37a', INK, 4);
+          if (p.bush) back += C(676, 476, 44, '#6fb37a', INK, 4);
         }
         if (p.magnifier) front += p.magAt ? G(T(p.magAt.x, p.magAt.y, p.magAt.a), C(0, -26, 26, '#dff3ff', INK, 6) + P('M0 0 V50', 'none', '#8b6244', 9)) : G(T(H.rightHand.x, H.rightHand.y, 25), C(0, -26, 26, '#dff3ff', INK, 6) + P('M0 0 V50', 'none', '#8b6244', 9));
         if (p.star === 'raised') front += th
@@ -749,7 +750,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += doorBodyAt(430, p.door || 0);
+        if ('door' in p) back += doorBodyAt(430, p.door || 0);
         if (p.balloon) back += C(775, 250, 26, '#ef6f7e', INK, 4) + P('M775 276 Q765 320 775 370', 'none', INK, 3);
         if (Fj) {
           const h = Fj.leftHand;
@@ -765,7 +766,7 @@
     const th = ctx.theme && ctx.theme !== 'hero' ? ctx.theme : null;
     let back = '', front = '';
     do {
-        back += doorBody(p.door || 0);
+        if ('door' in p) back += doorBody(p.door || 0);
         if (p.door > 0 && p.door < 0.99 && id === 'open') back += P('M600 470 Q610 420 650 420', 'none', '#e9764f', 5);
         if (p.wind) front += P('M560 330 q40 -12 80 0 M540 360 q50 -10 90 2', 'none', '#9dbb8f', 6) + FX.leaf({ x: 560, y: 390, a: 20, s: 1 }) + FX.leaf({ x: 610, y: 440, a: -30, s: 1.1 });
     } while (false);

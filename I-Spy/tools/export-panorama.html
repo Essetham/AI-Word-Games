@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>导出广场全景长图</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;background:#16212b;color:#eee;padding:24px}
+h1{font-size:20px}
+#log{white-space:pre-line;font-size:13px;line-height:1.8;color:#9fd}
+#hiddenMount{position:fixed;left:-2000px;top:0;width:960px;height:544px}
+</style>
+</head>
+<body>
+<h1>导出广场全景长图 → I-Spy/reference/</h1>
+<div id="log">导出中…</div>
+<div id="hiddenMount"></div>
+<script src="../js/plaza-scene.js"></script>
+<script>
+(async function(){
+const log=m=>{document.getElementById('log').textContent+='\n'+m;};
+const put=(name,data)=>fetch('/save/'+encodeURIComponent(name),{method:'PUT',body:data}).then(r=>{
+  if(!r.ok)throw new Error('PUT '+name+' failed: '+r.status);
+  log('✔ '+name);
+});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// 1) 挂载场景（离屏），取出 SVG 与 defs
+const mountEl=document.getElementById('hiddenMount');
+const svg=PlazaScene.mount(mountEl);
+PlazaScene.tick(performance.now());
+const defsMarkup=svg.querySelector('defs').outerHTML;
+
+const VW=PlazaScene.VIEW_W,VH=PlazaScene.VIEW_H;
+const LAYERS=[
+  {id:'pcSkyStrip',  w:1200, name:'layer-sky',  label:'天空云层（1/3 视差）'},
+  {id:'pcFarStrip',  w:1800, name:'layer-far',  label:'远山小屋（1/2 视差）'},
+  {id:'pcWorldBack', w:3600, name:'layer-back', label:'后层 · 建筑树木草坪（1.0×）'},
+  {id:'pcWorldMid',  w:4320, name:'layer-mid',  label:'中层 · 砖墙台阶长椅路灯走道（1.2×）'},
+  {id:'pcWorldFloor',w:5400, name:'layer-floor',label:'近景地面 · 广场石板（1.5×）'},
+  {id:'pcWorldNear', w:5400, name:'layer-near', label:'近景道具 · 石柱花坛花丛（1.5×，最前）'}
+];
+const skyBg='<rect x="0" y="0" width="100%" height="100%" fill="url(#skyGrad)"/>';
+
+function layerSvg(stripId,w){
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+VH+'" viewBox="0 0 '+w+' '+VH+'">'
+    +defsMarkup+skyBg+'<use href="#'+stripId+'"/></svg>';
+}
+function rasterize(svgText,w,h,scale){
+  return new Promise((res,rej)=>{
+    const blob=new Blob([svgText],{type:'image/svg+xml;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+      const ctx=c.getContext('2d');
+      ctx.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error('toBlob null')),'image/png');
+    };
+    img.onerror=()=>rej(new Error('SVG rasterize failed'));
+    img.src=url;
+  });
+}
+
+// 2) 各层长图：SVG 矢量 + PNG 位图
+for(const L of LAYERS){
+  const text=layerSvg(L.id,L.w);
+  await put(L.name+'.svg',new Blob([text],{type:'image/svg+xml'}));
+  const png=await rasterize(text,L.w,VH,1);
+  await put(L.name+'.png',png);
+  await sleep(50);
+}
+
+// 3) 四个扇区的合成取景画面（960×544，2× 导出）
+//    场景现在拆成 4 个叠放 svg，合成时按 z 顺序拼回一张独立 svg
+const ser=new XMLSerializer();
+const groupIds=['gSky','gFar','gBack','gMid','gFloor','gNear','gPetals'];
+function compositeSvg(){
+  const parts=groupIds.map(gid=>{
+    const el=document.querySelector('#'+gid);
+    return el?ser.serializeToString(el):'';
+  }).join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+VW+'" height="'+VH+'" viewBox="0 0 '+VW+' '+VH+'">'
+    +defsMarkup
+    +'<rect x="0" y="0" width="'+VW+'" height="'+VH+'" fill="url(#skyGrad)"/>'
+    +'<circle cx="830" cy="70" r="88" fill="url(#sunGlow)"/>'
+    +'<circle cx="830" cy="70" r="43" fill="#fff3a8" stroke="#fff8eb" stroke-width="3"/>'
+    +parts+'</svg>';
+}
+for(const yaw of [60,150,240,330]){
+  PlazaScene.setYaw(yaw);
+  PlazaScene.tick(performance.now());
+  const png=await rasterize(compositeSvg(),VW,VH,2);
+  await put('frame-yaw'+String(yaw).padStart(3,'0')+'.png',png);
+}
+
+// 4) 参考索引页
+const rows=LAYERS.map(L=>'<h2>'+L.label+'</h2><p><a href="'+L.name+'.svg">SVG 矢量</a> · <a href="'+L.name+'.png">PNG 位图</a></p><div class="scroll"><img src="'+L.name+'.png"></div>').join('\n');
+const frames='<h2>四个扇区合成取景（2×）</h2><div class="frames">'
+  +[60,150,240,330].map(y=>'<figure><img src="frame-yaw'+String(y).padStart(3,'0')+'.png"><figcaption>yaw '+y+'°</figcaption></figure>').join('')+'</div>';
+const indexHtml='<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>广场全景参考</title><style>'
+  +'body{font-family:"Microsoft YaHei",sans-serif;background:#f5efe2;color:#43352a;padding:28px;max-width:1600px;margin:auto}'
+  +'h1{font-size:24px}h2{font-size:17px;margin:26px 0 6px}p{margin:0 0 8px;font-size:13px}'
+  +'.scroll{overflow-x:auto;border:3px solid #cbb98f;border-radius:10px;background:#bfe6f5}.scroll img{display:block;height:270px;width:auto;max-width:none}'
+  +'.frames{display:flex;flex-wrap:wrap;gap:14px}.frames img{width:480px;display:block;border:3px solid #cbb98f;border-radius:10px}'
+  +'figure{margin:0}figcaption{font-size:13px;font-weight:700;margin-top:4px}a{color:#2a7ab0}'
+  +'</style></head><body><h1>I-Spy 小镇广场 · 360° 全景参考图</h1>'
+  +'<p>视差比例：天空 1/3 · 远山 1/2 · 后层 1.0× · 中层 1.2× · 近景地面 1.5× · 近景道具 1.5×；各层均按自身宽度无缝环绕 360°。</p>'
+  +'<p>显示层级（z）：后层布景 1 → 后层角色 6 → 中层布景 8 → 中层角色 9 → 近景地面 10 → 前层角色 12 → 近景道具 13。</p>'
+  +rows+'\n'+frames+'</body></html>';
+await put('index.html',new Blob([indexHtml],{type:'text/html'}));
+
+document.getElementById('log').textContent+='\n\n全部完成 ✅';
+document.title='DONE';
+})().catch(e=>{document.getElementById('log').textContent+='\n❌ '+e.message;document.title='ERROR';});
+</script>
+</body>
+</html>

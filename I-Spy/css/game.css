@@ -2,13 +2,23 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:"Segoe UI Rounded","Segoe UI","Microsoft YaHei",sans-serif;user-select:none}
 #wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,#3d5668,#131d26 75%)}
-#stage{position:relative;flex-shrink:0;width:1280px;height:720px;transform-origin:center center;overflow:hidden;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.6);background:#bfe6f5}
+#stage{position:relative;flex-shrink:0;width:1024px;height:768px;transform-origin:center center;overflow:hidden;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.6);background:#bfe6f5}
 
 /* 场景：单一固定画面，答案与干扰项同屏 */
-#viewport{position:absolute;left:40px;top:96px;width:1200px;height:506px;overflow:hidden;border-radius:14px;cursor:grab}
+#viewport{position:absolute;left:32px;top:92px;width:960px;height:544px;overflow:hidden;border-radius:14px;cursor:grab}
 #viewport.dragging{cursor:grabbing}
 .scene{position:absolute;inset:0;overflow:hidden}
-#plazaCanvas{position:absolute;inset:0;width:1200px;height:506px;z-index:1;pointer-events:none;display:block}
+/* 场景按"后层布景 / 后层角色 / 中层布景 / 中层角色 / 近景地面 / 前层角色 / 近景道具"
+   混排成一条 z 轴：布景 1·8·10·13，角色 6·9·12 正好夹在中间，
+   于是中层角色真的会被前层布景挡住，而不是所有角色都浮在整幅背景之上。 */
+#plazaSvgBack,#plazaSvgMid,#plazaSvgFloor,#plazaSvgNear{position:absolute;inset:0;width:960px;height:544px;pointer-events:none;display:block}
+#plazaSvgBack{z-index:1}
+#plazaSvgMid{z-index:8}
+#plazaSvgFloor{z-index:10}
+#plazaSvgNear{z-index:13}
+/* 每个视差层每帧只改 transform。声明 will-change 让浏览器把它们提升为独立合成层，
+   于是平移走 GPU、不再整幅重绘 960×544 的 SVG（实测 31fps → 123fps）。 */
+#gSky,#gFar,#gBack,#gMid,#gFloor,#gNear{will-change:transform}
 /* 场景：一片有纵深的草地，角色按深度落在其中（远小近大、近遮远） */
 .sky{position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(#79c6ec 0%,#a6def4 50%,#ddf2e2 100%)}
 .sun{position:absolute;left:928px;top:30px;width:84px;height:84px;border-radius:50%;background:#fff6bd;box-shadow:0 0 0 16px rgba(255,243,176,.24),0 0 76px rgba(255,236,140,.72)}
@@ -79,7 +89,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 
 /* 取景框 */
 /* 取景框是相机叠加层：暗角 + 四角括号 + REC 本来就该压在最上面（pointer-events:none，不影响点击） */
-#viewfinder{position:absolute;left:40px;top:96px;width:1200px;height:506px;pointer-events:none;z-index:15}
+#viewfinder{position:absolute;left:32px;top:92px;width:960px;height:544px;pointer-events:none;z-index:15}
 #vignette{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(0,0,0,.22);border-radius:14px}
 .corner{position:absolute;width:64px;height:64px;border:7px solid #fff;border-radius:6px;filter:drop-shadow(0 2px 4px #0005)}
 .corner.tl{left:8px;top:8px;border-right:none;border-bottom:none;border-radius:12px 0 0 0}
@@ -98,8 +108,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 #vfCompass .sep{opacity:.68}
 #dragHint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:5px 13px;border-radius:18px;background:rgba(28,36,44,.42);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:12px;font-weight:800;letter-spacing:.4px;text-shadow:0 1px 3px #0008;opacity:.82;z-index:2;transition:opacity .45s}
 #dragHint.used{opacity:0}
-.rotBtn{position:absolute;top:calc(96px + 506px/2 - 28px);width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.48);background:rgba(28,36,44,.48);color:#fff;font-size:22px;font-weight:900;line-height:1;z-index:16;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .12s,background .12s,border-color .12s;padding:0 0 2px}
-.rotBtn.left{left:50px}.rotBtn.right{right:50px}
+.rotBtn{position:absolute;top:calc(92px + 544px/2 - 28px);width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.48);background:rgba(28,36,44,.48);color:#fff;font-size:22px;font-weight:900;line-height:1;z-index:16;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .12s,background .12s,border-color .12s;padding:0 0 2px}
+.rotBtn.left{left:42px}.rotBtn.right{right:42px}
 .rotBtn:hover{background:rgba(28,36,44,.68);border-color:rgba(255,255,255,.72);transform:scale(1.07)}
 .rotBtn:active,.rotBtn.holding{background:rgba(255,176,58,.72);border-color:#fff2bd;transform:scale(.96)}
 .aud{position:absolute;width:84px;height:84px;transform-origin:center bottom;transition:transform .2s}
@@ -118,7 +128,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 @keyframes sparkfall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(160px) rotate(220deg);opacity:0}}
 
 /* HUD */
-#hud{position:absolute;left:0;top:0;width:1280px;height:88px;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 92px 0 26px;background:linear-gradient(#fffdf7f2,#fff6e0e8);border-bottom:3px solid #f3d9a8}
+#hud{position:absolute;left:0;top:0;width:1024px;height:84px;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 92px 0 26px;background:linear-gradient(#fffdf7f2,#fff6e0e8);border-bottom:3px solid #f3d9a8}
 #levelInfo{font-size:22px;font-weight:900;color:#5a4632;line-height:1.15}
 #levelInfo small{display:block;font-size:13px;color:#a08a70;font-weight:700}
 #levelProgress{display:flex;align-items:center;gap:9px;background:#fff;border:3px solid #e7d6b6;border-radius:34px;padding:9px 18px}
@@ -140,18 +150,29 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 #resBtns{display:flex;gap:16px;margin-top:12px}
 #resBtns .bigBtn{padding:13px 34px;font-size:20px;letter-spacing:1px}
 
+#menuBtn{cursor:pointer;background:#fff;border:3px solid #e7cfa4;border-radius:26px;padding:8px 14px;font-size:14px;font-weight:900;color:#a07a45;box-shadow:0 3px 0 #e7cfa4;white-space:nowrap}
+#menuBtn:hover{transform:translateY(-1px)}
+.modeSwitch{display:flex;gap:12px;justify-content:center;margin:0 0 12px}
+.modeCard{cursor:pointer;flex:1;max-width:350px;text-align:left;background:#fff9ec;border:3px solid #ead8b8;border-radius:18px;padding:10px 14px;color:#7c684e;transition:all .15s}
+.modeCard.sel{border-color:#ff9f38;background:#fff2d5;box-shadow:0 4px 0 #f0b95b}
+.modeCard .mt{font-size:17px;font-weight:900;color:#e8761f;margin-bottom:2px}
+.modeCard .md{font-size:12px;font-weight:700;line-height:1.4}
+.posRow{display:flex;gap:10px;justify-content:center;margin:2px 0 12px}
+.posChip{cursor:pointer;border:3px solid #e7d6b6;background:#fff;border-radius:22px;padding:7px 14px;font-size:14px;font-weight:900;color:#8a7357;transition:all .12s}
+.posChip.sel{border-color:#58a9e8;background:#e8f5ff;color:#2475ad;box-shadow:0 3px 0 #b9dff5}
+.posHint{font-size:12px;color:#a08a70;font-weight:700;margin:-6px 0 10px}
 /* 参考卡 */
-#bottomBar{position:absolute;left:0;bottom:0;width:1280px;height:124px;z-index:10;background:linear-gradient(#fff6e4,#ffedcf);border-top:3px solid #f3d9a8;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 22px}
+#bottomBar{position:absolute;left:0;bottom:0;width:1024px;height:120px;z-index:10;background:linear-gradient(#fff6e4,#ffedcf);border-top:3px solid #f3d9a8;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 22px}
 #refCard{position:relative;display:flex;align-items:center;gap:10px;background:#fff;border:4px solid #ffb85c;border-radius:20px;padding:10px 16px 10px 14px;box-shadow:0 6px 0 #f0a344,0 10px 24px #0002}
 #refCard .tag{position:absolute;left:14px;top:-15px;background:#ff8f3c;color:#fff;font-size:13px;font-weight:900;letter-spacing:1px;padding:3px 14px;border-radius:12px;box-shadow:0 3px 0 #d86f22}
 .wordCol{display:flex;flex-direction:column;align-items:center;min-width:88px}
-.wordCol .w{font-size:28px;font-weight:900;color:#3c5b73;line-height:1.1;white-space:nowrap}
+.wordCol .w{font-size:26px;font-weight:900;color:#3c5b73;line-height:1.1;white-space:nowrap}
 .wordCol .z{font-size:12px;font-weight:700;color:#9a856e;margin-top:2px;white-space:nowrap}
-.wordCol.place{min-width:176px}.wordCol.place .w{font-size:19px;color:#2a8a7a;letter-spacing:-.3px}
+.wordCol.place{min-width:158px}.wordCol.place .w{font-size:19px;color:#2a8a7a;letter-spacing:-.3px}
 .wordCol.act .w{color:#b4642b}
 .wordSep{width:2px;height:52px;background:#f0d9b5}
-#poseIcon{width:80px;height:80px;background:#fff6e0;border-radius:16px;overflow:hidden;flex-shrink:0}
-#instruction{font-size:17px;font-weight:800;color:#7a6247;max-width:310px;line-height:1.45}
+#poseIcon{width:76px;height:76px;background:#fff6e0;border-radius:16px;overflow:hidden;flex-shrink:0}
+#instruction{font-size:16px;font-weight:800;color:#7a6247;max-width:245px;line-height:1.45}
 #instruction b{color:#ef7d2e}
 #hintBtn{cursor:pointer;background:#fff;border:3px solid #e7cfa4;border-radius:30px;padding:11px 16px;font-size:15px;font-weight:800;color:#a07a45;box-shadow:0 3px 0 #e7cfa4;white-space:nowrap}
 #hintBtn:hover{transform:translateY(-2px)}
@@ -172,7 +193,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 #soundBtn.off{opacity:.55;filter:grayscale(1)}
 .title{font-size:60px;font-weight:900;color:#ef7a2e;text-shadow:0 5px 0 #fff,0 8px 0 #e9b878;letter-spacing:1px}
 .subtitle{font-size:20px;font-weight:800;color:#7a6247;margin-top:6px}
-.menuCard{background:#fff;border:5px solid #ffcf6b;border-radius:28px;padding:22px 38px;margin-top:18px;box-shadow:0 10px 0 #f0b95b,0 20px 44px #0002;text-align:center;max-width:900px}
+.menuCard{background:#fff;border:5px solid #ffcf6b;border-radius:28px;padding:18px 30px;margin-top:14px;box-shadow:0 10px 0 #f0b95b,0 20px 44px #0002;text-align:center;max-width:920px}
 .menuCard h3{font-size:20px;color:#5d4a34;margin-bottom:12px}
 .levelPreview{display:flex;gap:12px;justify-content:center;margin-bottom:14px}
 .lvChip{background:#fff6e4;border:3px solid #f0d9ac;border-radius:16px;padding:10px 14px;text-align:center;min-width:190px}
@@ -188,7 +209,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 .resRow small{font-size:13px;line-height:1.4;display:block;font-weight:700;color:#9a8266}.resRow .sc{margin-left:auto;font-size:25px;color:#ef7d2e;font-weight:900}
 #champion{font-size:28px;font-weight:900;color:#e8761f;margin-top:6px;text-align:center;line-height:1.45;white-space:pre-line}
 .credit{position:absolute;bottom:14px;font-size:13px;color:#b6a184;font-weight:700}
-#levelBanner{position:absolute;left:50%;top:250px;transform:translate(-50%,-50%) scale(.7);z-index:33;background:linear-gradient(#fff8e2,#ffecb8);border:6px solid #ffb03a;border-radius:30px;padding:22px 56px;text-align:center;box-shadow:0 14px 40px #0004;opacity:0;pointer-events:none;transition:all .45s cubic-bezier(.2,1.4,.4,1)}
+#levelBanner{position:absolute;left:50%;top:250px;transform:translate(-50%,-50%) scale(.7);z-index:33;background:linear-gradient(#fff8e2,#ffecb8);border:6px solid #ffb03a;border-radius:30px;padding:20px 42px;text-align:center;box-shadow:0 14px 40px #0004;opacity:0;pointer-events:none;transition:all .45s cubic-bezier(.2,1.4,.4,1)}
 #levelBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #levelBanner .lb1{font-size:17px;font-weight:800;color:#c8893a;letter-spacing:3px}
 #levelBanner .lb2{font-size:36px;font-weight:900;color:#e8701c;margin:4px 0}

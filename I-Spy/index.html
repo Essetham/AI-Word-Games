@@ -25,6 +25,7 @@
   <div id="hud">
     <div id="levelInfo">第 1 / 12 张</div>
     <div id="levelProgress"><span class="lab">拍摄进度</span><div id="dots" style="display:flex;gap:9px"></div></div>
+    <button id="menuBtn" type="button">🏠 菜单</button>
   </div>
   <button id="soundBtn" title="声音：开">🔊</button>
   <div id="toast"></div>
@@ -47,10 +48,17 @@
     <div class="title">I SPY 摄影大师</div>
     <div class="subtitle">🎨 小镇广场 · 360° 旋转拍下听到的那一个</div>
     <div class="menuCard">
-      <h3>连续拍 12 张，慢慢找</h3>
-      <div class="levelPreview">
-        <div class="lvChip"><div class="n">连续 12 张</div><div class="d">拍到完赛</div></div>
+      <h3>选择玩法，慢慢找</h3>
+      <div class="modeSwitch">
+        <button type="button" class="modeCard sel" id="modeChallenge"><div class="mt">🏆 挑战模式</div><div class="md">连续 12 张，从名词→物品→动词→介词→综合递进。</div></button>
+        <button type="button" class="modeCard" id="modeFree"><div class="mt">🎨 自由模式</div><div class="md">自由选择词性，连续练习不限张数。</div></button>
       </div>
+      <div class="posRow" id="posRow">
+        <button type="button" class="posChip sel" data-pos="noun">名词 Noun</button>
+        <button type="button" class="posChip" data-pos="verb">动词 Verb</button>
+        <button type="button" class="posChip" data-pos="prep">介词 Preposition</button>
+      </div>
+      <div class="posHint">自由模式至少选择 1 种词性，可单选或多选。</div>
       <div class="rules">
         <div>👂 <b>先听</b>，再找</div>
         <div>📸 <b>点一下</b>，就拍照</div>
@@ -90,6 +98,7 @@
 <script src="../shared/actions/meta.js"></script>
 <script src="../shared/kits/composer.js"></script>
 <script src="../shared/kits/reactions.js"></script>
+<script src="../shared/viewer/blend-engine.js"></script>
 <script src="js/action-adapter.js"></script>
 <script src="js/animals.js"></script>
 <script src="js/plaza-scene.js"></script>
