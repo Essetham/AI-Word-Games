@@ -1,0 +1,206 @@
+{
+  "errorsBeforeShots": [],
+  "shots": {
+    "sector1.png": 47.5,
+    "sector2.png": 141.5,
+    "sector3.png": 233.0,
+    "sector4.png": 319.0,
+    "seam.png": 0.0
+  },
+  "checks": {
+    "items": 20,
+    "lowBubbles": 3,
+    "hosts": 20,
+    "labelsOn": true,
+    "errors": [],
+    "landmarks": [
+      "under_tree",
+      "in_front_of_house",
+      "on_grass",
+      "under_umbrella",
+      "on_bench",
+      "on_stairs",
+      "by_lamp",
+      "on_plaza",
+      "in_the_house",
+      "on_stool",
+      "in_pond",
+      "in_boat",
+      "in_sandbox",
+      "on_balcony",
+      "by_fruit_stall",
+      "by_party_table",
+      "by_easel",
+      "by_goal",
+      "by_bus_stop",
+      "in_sky"
+    ],
+    "balconyAy": 198,
+    "sandboxX": 1545,
+    "partyX": 2255,
+    "bakeryHouseX": 2938,
+    "castPositions": [
+      {
+        "idx": 0,
+        "action": "wake-up",
+        "kind": "cat",
+        "left": "844px",
+        "top": "13.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 1,
+        "action": "sleep",
+        "kind": "bear",
+        "left": "744px",
+        "top": "-14.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 2,
+        "action": "eat",
+        "kind": "hero",
+        "left": "526px",
+        "top": "159.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 3,
+        "action": "drink",
+        "kind": "bunny",
+        "left": "583px",
+        "top": "159.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 4,
+        "action": "welcome",
+        "kind": "shiba",
+        "left": "730px",
+        "top": "255.5px",
+        "layer": "mid"
+      },
+      {
+        "idx": 5,
+        "action": "swim",
+        "kind": "frog",
+        "left": "265px",
+        "top": "167.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 6,
+        "action": "fly",
+        "kind": "bird",
+        "left": "265px",
+        "top": "-34.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 7,
+        "action": "dig",
+        "kind": "hero",
+        "left": "500px",
+        "top": "157.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 8,
+        "action": "wash",
+        "kind": "cat",
+        "left": "93px",
+        "top": "185.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 9,
+        "action": "listen",
+        "kind": "bunny",
+        "left": "628px",
+        "top": "237.5px",
+        "layer": "mid"
+      },
+      {
+        "idx": 10,
+        "action": "hug",
+        "kind": "bear",
+        "left": "295px",
+        "top": "185.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 11,
+        "action": "draw",
+        "kind": "hero",
+        "left": "420px",
+        "top": "185.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 12,
+        "action": "kick",
+        "kind": "shiba",
+        "left": "-140px",
+        "top": "183.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 13,
+        "action": "sing",
+        "kind": "cat",
+        "left": "574px",
+        "top": "255.5px",
+        "layer": "mid"
+      },
+      {
+        "idx": 14,
+        "action": "jump",
+        "kind": "frog",
+        "left": "175px",
+        "top": "337.5px",
+        "layer": "front"
+      },
+      {
+        "idx": 15,
+        "action": "stop",
+        "kind": "bear",
+        "left": "110px",
+        "top": "189.5px",
+        "layer": "back"
+      },
+      {
+        "idx": 16,
+        "action": "ride",
+        "kind": "hero",
+        "left": "190px",
+        "top": "255.5px",
+        "layer": "mid"
+      },
+      {
+        "idx": 17,
+        "action": "find",
+        "kind": "shiba",
+        "left": "-17px",
+        "top": "251.5px",
+        "layer": "mid"
+      },
+      {
+        "idx": 18,
+        "action": "run",
+        "kind": "bunny",
+        "left": "-80px",
+        "top": "337.5px",
+        "layer": "front"
+      },
+      {
+        "idx": 19,
+        "action": "roll",
+        "kind": "cat",
+        "left": "295px",
+        "top": "337.5px",
+        "layer": "front"
+      }
+    ]
+  },
+  "errorsAfterShots": []
+}

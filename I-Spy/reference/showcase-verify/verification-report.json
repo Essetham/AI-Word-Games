@@ -1,0 +1,317 @@
+{
+  "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "pages": {
+    "showcase": {
+      "stats": {
+        "items": 20,
+        "hosts": 20,
+        "svgs": 24,
+        "species": [
+          "bear",
+          "bird",
+          "bunny",
+          "cat",
+          "frog",
+          "hero",
+          "shiba"
+        ],
+        "actions": [
+          "dig",
+          "draw",
+          "drink",
+          "eat",
+          "find",
+          "fly",
+          "hug",
+          "jump",
+          "kick",
+          "listen",
+          "ride",
+          "roll",
+          "run",
+          "sing",
+          "sleep",
+          "stop",
+          "swim",
+          "wake-up",
+          "wash",
+          "welcome"
+        ],
+        "badge": "20 个角色 · 覆盖 73 个 L0 词汇"
+      },
+      "ui": {
+        "labelsToggleWorks": true,
+        "panAnimating": true,
+        "sectorText": "暖阳小屋与集市"
+      },
+      "errors": [],
+      "compat": {
+        "exports": [
+          "FLOOR_TOP",
+          "LANDMARKS",
+          "LAYER_CFG",
+          "LAYER_W",
+          "PAN_W",
+          "VIEW_H",
+          "VIEW_W",
+          "getYaw",
+          "mount",
+          "panToWorldX",
+          "rotateBy",
+          "sectorLabel",
+          "setYaw",
+          "svgs",
+          "tick",
+          "worldXToScreenX"
+        ],
+        "landmarkKeys": [
+          "by_bus_stop",
+          "by_easel",
+          "by_fruit_stall",
+          "by_goal",
+          "by_lamp",
+          "by_party_table",
+          "in_boat",
+          "in_front_of_house",
+          "in_pond",
+          "in_sandbox",
+          "in_sky",
+          "in_the_house",
+          "on_balcony",
+          "on_bench",
+          "on_grass",
+          "on_plaza",
+          "on_stairs",
+          "on_stool",
+          "under_tree",
+          "under_umbrella"
+        ],
+        "legacyPresent": true,
+        "methodsPresent": true
+      }
+    },
+    "index": {
+      "stats": {
+        "title": "I Spy 摄影大师 · 单词拍照游戏",
+        "items": 0,
+        "hasScene": true,
+        "menu": true
+      },
+      "errors": [],
+      "started": {
+        "items": 15,
+        "state": "started",
+        "instruction": "找到 熊（bear），就在画面里，拍下它！"
+      },
+      "errorsAfterStart": []
+    }
+  },
+  "screenshots": {
+    "sector1": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\sector1.png",
+      "visible": [
+        {
+          "kind": "cat",
+          "action": "wake-up",
+          "layer": "back"
+        },
+        {
+          "kind": "bear",
+          "action": "sleep",
+          "layer": "back"
+        },
+        {
+          "kind": "hero",
+          "action": "eat",
+          "layer": "back"
+        },
+        {
+          "kind": "bunny",
+          "action": "drink",
+          "layer": "back"
+        },
+        {
+          "kind": "shiba",
+          "action": "welcome",
+          "layer": "mid"
+        }
+      ],
+      "count": 5,
+      "yaw": 47.5
+    },
+    "sector2": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\sector2.png",
+      "visible": [
+        {
+          "kind": "frog",
+          "action": "swim",
+          "layer": "back"
+        },
+        {
+          "kind": "bird",
+          "action": "fly",
+          "layer": "back"
+        },
+        {
+          "kind": "hero",
+          "action": "dig",
+          "layer": "back"
+        },
+        {
+          "kind": "cat",
+          "action": "wash",
+          "layer": "back"
+        },
+        {
+          "kind": "bunny",
+          "action": "listen",
+          "layer": "mid"
+        }
+      ],
+      "count": 5,
+      "yaw": 141.5
+    },
+    "sector3": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\sector3.png",
+      "visible": [
+        {
+          "kind": "hero",
+          "action": "dig",
+          "layer": "back"
+        },
+        {
+          "kind": "bear",
+          "action": "hug",
+          "layer": "back"
+        },
+        {
+          "kind": "hero",
+          "action": "draw",
+          "layer": "back"
+        },
+        {
+          "kind": "shiba",
+          "action": "kick",
+          "layer": "back"
+        },
+        {
+          "kind": "cat",
+          "action": "sing",
+          "layer": "mid"
+        },
+        {
+          "kind": "frog",
+          "action": "jump",
+          "layer": "front"
+        }
+      ],
+      "count": 6,
+      "yaw": 233
+    },
+    "sector4": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\sector4.png",
+      "visible": [
+        {
+          "kind": "hero",
+          "action": "eat",
+          "layer": "back"
+        },
+        {
+          "kind": "bunny",
+          "action": "drink",
+          "layer": "back"
+        },
+        {
+          "kind": "shiba",
+          "action": "kick",
+          "layer": "back"
+        },
+        {
+          "kind": "bear",
+          "action": "stop",
+          "layer": "back"
+        },
+        {
+          "kind": "hero",
+          "action": "ride",
+          "layer": "mid"
+        },
+        {
+          "kind": "shiba",
+          "action": "find",
+          "layer": "mid"
+        },
+        {
+          "kind": "bunny",
+          "action": "run",
+          "layer": "front"
+        },
+        {
+          "kind": "cat",
+          "action": "roll",
+          "layer": "front"
+        }
+      ],
+      "count": 8,
+      "yaw": 319
+    },
+    "seam": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\seam.png",
+      "visible": [
+        {
+          "kind": "cat",
+          "action": "wake-up",
+          "layer": "back"
+        },
+        {
+          "kind": "bear",
+          "action": "sleep",
+          "layer": "back"
+        },
+        {
+          "kind": "hero",
+          "action": "eat",
+          "layer": "back"
+        },
+        {
+          "kind": "bunny",
+          "action": "drink",
+          "layer": "back"
+        },
+        {
+          "kind": "bear",
+          "action": "stop",
+          "layer": "back"
+        },
+        {
+          "kind": "hero",
+          "action": "ride",
+          "layer": "mid"
+        },
+        {
+          "kind": "shiba",
+          "action": "find",
+          "layer": "mid"
+        },
+        {
+          "kind": "bunny",
+          "action": "run",
+          "layer": "front"
+        },
+        {
+          "kind": "cat",
+          "action": "roll",
+          "layer": "front"
+        }
+      ],
+      "count": 9,
+      "yaw": 0
+    },
+    "index": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\index.png"
+    },
+    "indexGame": {
+      "path": "F:\\AI Project\\AI-Word-Games\\I-Spy\\reference\\showcase-verify\\index-game.png"
+    }
+  }
+}

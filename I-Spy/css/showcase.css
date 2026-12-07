@@ -1,0 +1,58 @@
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:"Segoe UI Rounded","Segoe UI","Microsoft YaHei",sans-serif;user-select:none}
+button{font:inherit}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 28%,#3d5668,#111a23 76%)}
+#stage{position:relative;flex-shrink:0;width:960px;height:544px;transform-origin:center center;overflow:hidden;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.62);background:#bfe6f5}
+#viewport{position:absolute;inset:0;overflow:hidden;border-radius:20px;cursor:grab;touch-action:none}
+#viewport.dragging{cursor:grabbing}
+.scene{position:absolute;inset:0;overflow:hidden}
+#plazaSvgBack,#plazaSvgMid,#plazaSvgFloor,#plazaSvgNear{position:absolute;inset:0;width:960px;height:544px;pointer-events:none;display:block}
+#plazaSvgBack{z-index:1}#plazaSvgMid{z-index:8}#plazaSvgFloor{z-index:10}#plazaSvgNear{z-index:13}
+#gSky,#gFar,#gBack,#gMid,#gFloor,#gNear{will-change:transform}
+
+/* 角色纸片：与拍照游戏相同的三明治层级，back=6 / mid=9 / front=12 */
+.item{position:absolute;z-index:4;cursor:pointer;transition:filter .18s;transform-origin:center bottom;outline:none}
+.item::before{content:"";position:absolute;left:0;right:0;top:-46px;bottom:0;z-index:0}
+.item:hover,.item.focused{filter:drop-shadow(0 0 9px rgba(255,255,255,.98)) drop-shadow(0 0 15px rgba(255,213,94,.5))}
+.combo{position:relative;width:220px;height:205px;pointer-events:none}
+.critter{position:absolute;left:0;top:0;width:210px;height:190px;z-index:3;transform-origin:50% 90%;pointer-events:none}
+.critter svg{display:block;overflow:visible}
+.part{transform-box:fill-box}
+.item .bubble{position:absolute;left:110px;top:-10px;transform:translate(-50%,-100%);background:#fffdf8;border:3px solid #fff;border-radius:15px;padding:5px 13px;font-weight:900;font-size:16px;line-height:1.25;color:#334454;box-shadow:0 5px 14px rgba(0,0,0,.18);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:30}
+.item .bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:10px;margin-left:-8px;background:#fffdf8;clip-path:polygon(0 0,100% 0,50% 100%)}
+.item:hover .bubble,.item.focused .bubble,body.showLabels .item .bubble{opacity:1;transform:translate(-50%,-100%) translateY(-3px)}
+.item.lowBubble::before{top:0;bottom:-46px}
+.item.lowBubble .bubble{top:188px;transform:translate(-50%,0)}
+.item.lowBubble .bubble::after{top:-9px;bottom:auto;clip-path:polygon(50% 0,0 100%,100% 100%)}
+.item.lowBubble:hover .bubble,.item.lowBubble.focused .bubble,body.showLabels .item.lowBubble .bubble{transform:translate(-50%,0) translateY(3px)}
+.item.indoor .bubble{border-color:#ffe2a9}
+.zzz text{animation:zfloat 2.2s ease-out infinite}
+.zzz text:nth-child(2){animation-delay:.55s}.zzz text:nth-child(3){animation-delay:1.1s}
+@keyframes zfloat{0%{opacity:0;transform:translateY(6px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-22px) scale(1.15)}}
+.blinkable{animation:eyeblink 4.6s infinite}
+@keyframes eyeblink{0%,93%,100%{opacity:1}95%,97%{opacity:.12}}
+
+/* 轻量漫游 UI */
+#topBar{position:absolute;left:14px;right:14px;top:12px;z-index:20;display:flex;align-items:center;gap:9px;pointer-events:none;color:#fff}
+#topBar>*{pointer-events:auto}
+.compass{display:flex;align-items:center;gap:7px;background:rgba(35,47,55,.64);border:2px solid rgba(255,255,255,.34);border-radius:20px;padding:6px 12px;font-weight:900;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.5);box-shadow:0 4px 14px rgba(0,0,0,.16);white-space:nowrap}
+#deg{font-family:Consolas,"Courier New",monospace;color:#fff3ba;min-width:43px;text-align:center}
+.sep{opacity:.62}
+.sectorBtns{display:flex;gap:5px;background:rgba(35,47,55,.42);border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:3px}
+.sectorBtns button,#labelToggle{border:0;border-radius:17px;background:rgba(255,248,235,.9);color:#65513b;font-size:12px;font-weight:900;padding:6px 9px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(109,78,48,.16);transition:transform .12s,background .12s}
+.sectorBtns button:hover,#labelToggle:hover{transform:translateY(-1px);background:#fff}
+.sectorBtns button.active{background:#ffdca6;color:#9a5336}
+#labelToggle[aria-pressed="true"]{background:#bff0c8;color:#27643d}
+#coverageBadge{margin-left:auto;background:rgba(255,248,235,.92);color:#71583f;border-radius:19px;padding:7px 11px;font-size:12px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.12);white-space:nowrap}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;padding:6px 14px;border-radius:18px;background:rgba(35,47,55,.44);border:1px solid rgba(255,255,255,.24);color:#fff;font-size:12px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none;transition:opacity .4s}
+#hint.used{opacity:0}
+.rotBtn{position:absolute;top:calc(50% - 28px);width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(35,47,55,.5);color:#fff;font-size:22px;font-weight:900;line-height:1;z-index:22;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .12s,background .12s,border-color .12s;padding:0 0 2px}
+.rotBtn.left{left:14px}.rotBtn.right{right:14px}
+.rotBtn:hover{background:rgba(35,47,55,.72);border-color:rgba(255,255,255,.76);transform:scale(1.07)}
+.rotBtn:active,.rotBtn.holding{background:rgba(255,176,58,.72);border-color:#fff2bd;transform:scale(.96)}
+
+@media (max-width:720px){
+  #topBar{flex-wrap:wrap;gap:5px}
+  .sectorBtns{order:3}
+  #coverageBadge{display:none}
+}

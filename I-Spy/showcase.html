@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>I Spy 小镇漫游 · 20 角色动作长廊</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/showcase.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="viewport" aria-label="360 度小镇漫游场景">
+      <div class="scene" id="scene"></div>
+      <div id="topBar">
+        <div class="compass"><span id="deg">000°</span><span class="sep">·</span><span id="sectorName">暖阳小屋与集市</span></div>
+        <div class="sectorBtns" aria-label="扇区快捷跳转">
+          <button type="button" data-sector="0">小屋集市</button>
+          <button type="button" data-sector="1">池塘沙坑</button>
+          <button type="button" data-sector="2">派对球场</button>
+          <button type="button" data-sector="3">面包车站</button>
+        </div>
+        <button type="button" id="labelToggle" aria-pressed="false">显示全部词签</button>
+        <div id="coverageBadge">20 个角色</div>
+      </div>
+      <div id="hint">↔ 拖拽 / 滚轮 / A D 或方向键，360° 漫游</div>
+    </div>
+    <button class="rotBtn left" id="rotLeft" aria-label="向左转">◀</button>
+    <button class="rotBtn right" id="rotRight" aria-label="向右转">▶</button>
+  </div>
+</div>
+
+<script src="../shared/motion/tween.js"></script>
+<script src="../shared/motion/rig.js"></script>
+<script src="../shared/actions/worldModels.js"></script>
+<script src="../shared/actions/keyframes.js"></script>
+<script src="../shared/motion/sample.js"></script>
+<script src="../shared/kits/fx.js"></script>
+<script src="../shared/kits/props.js"></script>
+<script src="../shared/actions/meta.js"></script>
+<script src="../shared/kits/composer.js"></script>
+<script src="../shared/kits/reactions.js"></script>
+<script src="../shared/viewer/blend-engine.js"></script>
+<script src="js/action-adapter.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/plaza-scene.js"></script>
+<script src="js/showcase.js"></script>
+</body>
+</html>
