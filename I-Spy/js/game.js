@@ -732,13 +732,19 @@ function claimLayerX(layer,desired,taken){
 }
 /* 全局视觉近距判定：同层世界x<95 或跨层角度差<6.5° 就算叠人 */
 function spotConflict(a,b){
-  /* 直接按当前镜头下的屏幕 x 判定视觉叠人：各层视差速率不同，
-     角度/世界x换算都不准确，只有 worldXToScreenX 是真实视觉位置 */
+  /* 镜头无关的叠人判定：同层环形世界x距离 / 跨层 360° 全景归一化角距 */
   if(!a||!b)return false;
-  if(!window.PlazaScene||!PlazaScene.worldXToScreenX)return false;
-  const sa=PlazaScene.worldXToScreenX(a.worldX,a.layer);
-  const sb=PlazaScene.worldXToScreenX(b.worldX,b.layer);
-  return Math.abs(sa-sb)<100;
+  const MINL={back:160,mid:200,front:240};
+  if(a.layer===b.layer){
+    const W=layerW(a.layer);
+    let d=Math.abs(a.worldX-b.worldX);d=Math.min(d,W-d);
+    return d<(MINL[a.layer]||160);
+  }
+  const Wa=layerW(a.layer),Wb=layerW(b.layer);
+  const anga=(((a.worldX%Wa)+Wa)%Wa)/Wa;
+  const angb=(((b.worldX%Wb)+Wb)%Wb)/Wb;
+  let dd=Math.abs(anga-angb);dd=Math.min(dd,1-dd);
+  return dd*360<8.5;
 }
 function finishSpot(p,layer,desiredX,ay,taken,scaleK){
   const cfg=layerCfg(layer),W=layerW(layer);
@@ -1194,11 +1200,24 @@ function setupLevelScene(level){
     }
     cast.forEach((p,i)=>spawnPlacement(p,i));
     /* 广场上五六个陪衬角色（不用关卡动词，保证关卡动词唯一） */
-    const fillerVerbs=shuffle(ACTIVE_VERBS.filter(v=>['sleep','hug','kiss'].indexOf(v.pose)<0)).slice(0,6);
+    const fillerPool=shuffle(ACTIVE_VERBS.filter(v=>['sleep','hug','kiss'].indexOf(v.pose)<0));
     const nouns=shuffle(NOUNS.slice());
-    fillerVerbs.forEach((v,i)=>{
-      spawnPlacement({noun:nouns[i%nouns.length],pose:v.pose,stage:stageFor(v.pose)},20+i);
-    });
+    /* 和练习模式同款的严格防叠：陪衬角色与任何已放置角色（含关卡cast/桌对）冲突就换动词 */
+    let fPlaced=0;
+    for(const v of fillerPool){
+      if(fPlaced>=6)break;
+      const p={noun:nouns[fPlaced%nouns.length],pose:v.pose,stage:stageFor(v.pose)};
+      spawnPlacement(p,20+fPlaced);
+      const clash=game.items.some(q=>q!==p&&q.spot&&p.spot&&spotConflict(p.spot,q.spot));
+      if(clash){
+        if(p.el&&p.el.parentNode)p.el.parentNode.removeChild(p.el);
+        if(p.host&&p.host.el&&p.host.el.parentNode)p.host.el.parentNode.removeChild(p.host.el);
+        game.items=game.items.filter(q=>q!==p);
+        if(p.host&&game.hosts)game.hosts=game.hosts.filter(h=>h!==p.host);
+        continue;
+      }
+      fPlaced++;
+    }
     /* 卧室热点 + 房子 zoom 热点 */
     BEDROOM_HOTSPOTS.forEach(h=>PlazaScene.addHotspot(h));
     PlazaScene.addHotspot(HOUSE_HOTSPOT);
