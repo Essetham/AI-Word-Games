@@ -6,9 +6,7 @@ const NOUNS=[
   {w:'boy',zh:'男孩',kind:'hero'},{w:'cat',zh:'猫',kind:'cat'},{w:'bear',zh:'熊',kind:'bear'},
   {w:'rabbit',zh:'兔子',kind:'bunny'},{w:'dog',zh:'狗',kind:'shiba'},{w:'frog',zh:'青蛙',kind:'frog'}
 ];
-/* ===== 手持物：12 件，全部来自 official_wordlist.tsv =====
-   main 是孩子认知里的常识色；alt 只在「仍然认得出是什么」时才给（青苹果、蓝气球……）。
-   一屏只掷一次骰子：约 30% 出现，且最多 1 件用 alt，其余一律 main，避免彩虹屏。 */
+/* ===== 手持物：12 件，全部来自 official_wordlist.tsv ===== */
 const HELD=[
  {w:'apple',zh:'苹果',main:['#e2453c','#4f9e4e'],alt:['#8cc152','#4f9e4e'],art:(a,b)=>`<g transform="translate(480 418)">
 ${P_('M0 -30 C 16 -54 44 -44 42 -16 C 40 8 20 16 0 10 C -20 16 -40 8 -42 -16 C -44 -44 -16 -54 0 -30 Z',a)}
@@ -99,6 +97,13 @@ ${C_(38,-12,4,'#ffee9c',2)}
 </g>`}
 ];
 function heldArt(def,colors){return def.art(colors[0],colors[1]);}
+/* Level 3 的 hug 抱毛毯：一条折起来的软毛毯，用 held 机制抱在怀里 */
+const BLANKET_HELD={w:'blanket',zh:'毛毯',main:['#ff9ab8','#d97c9b'],art:(a,b)=>`<g transform="translate(480 418)">
+${R_(-46,-52,92,40,10,a,4)}
+${R_(-46,-34,92,9,4,b,2,0)}
+<path d="M-30 -50 q8 12 0 32 M0 -52 q8 14 0 34 M30 -50 q8 12 0 32" fill="none" stroke="${b}" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="-24" cy="-44" rx="10" ry="5" fill="#ffffff" opacity=".4"/>
+</g>`};
 const VERBS=[
  {w:'wake up',zh:'醒来',pose:'wake-up'},{w:'look',zh:'看',pose:'look'},{w:'see',zh:'看见',pose:'see'},
  {w:'watch',zh:'观看',pose:'watch'},{w:'listen',zh:'听',pose:'listen'},{w:'sing',zh:'唱歌',pose:'sing'},
@@ -115,59 +120,100 @@ const VERBS=[
  {w:'swim',zh:'游泳',pose:'swim'},{w:'lose',zh:'丢失',pose:'lose'},{w:'start',zh:'开始',pose:'start'}
 ];
 const POSE_WORD={};VERBS.forEach(v=>POSE_WORD[v.pose]=v.w);POSE_WORD.idle='stand';
-// 介词短语直接绑定 360° 小镇广场里的真实地标，不再给角色叠加临时家具道具
-const PLACES=[
- {w:'under the tree',zh:'在树下',prop:'under_tree'},
- {w:'in front of the house',zh:'在房子前',prop:'in_front_of_house'},
- {w:'on the grass',zh:'在草地上',prop:'on_grass'},
- {w:'under the umbrella',zh:'在遮阳伞下',prop:'under_umbrella'},
- {w:'on the bench',zh:'在长椅上',prop:'on_bench'},
- {w:'on the stairs',zh:'在台阶上',prop:'on_stairs'},
- {w:'by the lamp',zh:'在路灯旁',prop:'by_lamp'},
- {w:'in the house',zh:'在房子里',prop:'in_the_house',indoor:true},
- {w:'on the stool',zh:'在圆凳上',prop:'on_stool'},
- {w:'on the plaza',zh:'在广场上',prop:'on_plaza'}
-];
-const GROUND_POSES=VERBS.map(v=>v.pose).filter(p=>p!=='fly'&&p!=='swim');
-const PLACE_VERBS={};
-PLACES.forEach(p=>{PLACE_VERBS[p.prop]=GROUND_POSES.slice();});
-const INTERACTIVE_PROP={
- sleep:'bed',watch:'tv',wash:'sink',draw:'easel',listen:'radio',sit:'chair'
+
+/* ============================================================
+   舞台（STAGES）：介词退出教学，位置只做舞台。
+   每个动词落在有理由的场景物上；位置不显示、不朗读、不判定。
+   ============================================================ */
+const STAGES={
+  bed:    {landmark:'in_bedroom',       layer:'back',  kind:'bed',    indoor:true},
+  bench:  {landmark:'on_bench',         layer:'mid',   kind:'seat'},
+  stool:  {landmark:'on_stool',         layer:'back',  kind:'seat'},
+  tree:   {landmark:'under_tree',       layer:'back',  kind:'ground'},
+  bush:   {landmark:'by_bush',          layer:'mid',   kind:'ground'},
+  grass:  {landmark:'on_grass',         layer:'back',  kind:'ground'},
+  soil:   {landmark:'soil_patch',       layer:'back',  kind:'ground', fixed:'soilPatch'},
+  plaza:  {landmark:'on_plaza',         layer:'front', kind:'ground'},
+  stairs: {landmark:'on_stairs',        layer:'mid',   kind:'ground'},
+  door:   {landmark:'at_cafe_door',     layer:'back',  kind:'ground', fixed:'door'},
+  easel:  {landmark:'by_easel',         layer:'back',  kind:'ground'},
+  goal:   {landmark:'by_goal',          layer:'back',  kind:'ground'},
+  sandbox:{landmark:'in_sandbox',       layer:'back',  kind:'ground'},
+  pond:   {landmark:'in_pond',          layer:'back',  kind:'water'},
+  sky:    {landmark:'in_sky',           layer:'back',  kind:'air'},
+  party:  {landmark:'by_party_table',   layer:'back',  kind:'ground', fixed:'partyMic'},
+  picnic: {landmark:'by_picnic',        layer:'back',  kind:'ground'},
+  bike:   {landmark:'by_bike_rack',     layer:'back',  kind:'ground'},
+  bus:    {landmark:'by_bus_stop',      layer:'back',  kind:'ground', fixed:'trafficLight'},
+  fruit:  {landmark:'by_fruit_stall',   layer:'back',  kind:'ground'},
+  lamp:   {landmark:'by_lamp',          layer:'mid',   kind:'ground'},
+  house:  {landmark:'in_the_house',     layer:'back',  kind:'indoor', indoor:true},
+  swing:  {landmark:'at_swing',         layer:'back',  kind:'seat',   fixed:'swing'}
 };
-const OUTDOOR_STRIP_PROPS={
- bed:1,blanket:1,clock:1,tv:1,sofa:1,table:1,chair:1,easel:1,canvas:1,sink:1,faucet:1,
- door:1,box:1,tree:1,pond:1,pool:1,radio:1,swing:1,bush:1,stream:1,mat:1
+/* 39 个动作的舞台绑定：剥离场景里已有的家具/环境道具，只留手持物与教学道具 */
+const VERB_STAGE={
+  'wake-up':{stages:['bed','bench']},
+  look:  {stages:['tree','plaza','bus'],actor:'perchBird',actorState:'look'},
+  see:   {stages:['bush']},
+  watch: {stages:['house'],face:'right'},
+  listen:{stages:['tree','party','bus'],actor:'perchBird',actorState:'sing'},
+  sing:  {stages:['party']},
+  play:  {stages:['swing']},
+  draw:  {stages:['easel']},
+  eat:   {stages:['stool','picnic','party']},
+  drink: {stages:['stool','picnic','party']},
+  sleep: {stages:['bed','bench']},
+  wash:  {stages:['pond']},
+  sit:   {stages:['bench','stool','picnic','grass']},
+  stand: {stages:['bench','stool']},
+  walk:  {stages:['plaza','grass','stairs']},
+  run:   {stages:['plaza','grass']},
+  jump:  {stages:['plaza','grass']},
+  fly:   {stages:['sky']},
+  go:    {stages:['plaza'],depth:-1},
+  come:  {stages:['plaza'],depth:1},
+  stop:  {stages:['bus']},
+  find:  {stages:['bush','stairs']},
+  give:  {stages:['plaza','party']},
+  help:  {stages:['plaza','stairs']},
+  clean: {stages:['plaza','stairs']},
+  cut:   {stages:['easel','plaza']},
+  dig:   {stages:['soil','grass']},
+  ride:  {stages:['bike','plaza']},
+  thank: {stages:['plaza','party']},
+  kick:  {stages:['goal']},
+  welcome:{stages:['door','fruit','party']},
+  open:  {stages:['door']},
+  close: {stages:['door']},
+  roll:  {stages:['grass','plaza']},
+  hug:   {stages:['plaza','party','tree']},
+  kiss:  {stages:['bench','tree']},
+  swim:  {stages:['pond']},
+  lose:  {stages:['plaza','grass']},
+  start: {stages:['bus']}
 };
-function stripOutdoorSceneProps(props,indoor){
- if(indoor||!props)return props;
- const out={};
- Object.keys(props).forEach(k=>{if(!OUTDOOR_STRIP_PROPS[k])out[k]=props[k];});
- return out;
+function stageFor(pose){
+  const b=VERB_STAGE[pose];
+  if(b&&b.stages)return b.stages[Math.floor(Math.random()*b.stages.length)];
+  return Math.random()<.5?'grass':'plaza';
 }
-function placeByProp(prop){return PLACES.find(p=>p.prop===prop)||PLACES[0];}
-function normalizePlaceFor(pose,place){
- const house=placeByProp('in_the_house'),bench=placeByProp('on_bench'),stool=placeByProp('on_stool');
- if(!place)place=bench;
- if(place.prop==='in_the_house')return place;
- if(pose==='sleep')return Math.random()<.42?house:bench;
- if(pose==='sit')return Math.random()<.5?bench:stool;
- if(pose==='watch')return Math.random()<.78?house:place;
- if((pose==='wash'||pose==='draw'||pose==='listen')&&Math.random()<.45)return house;
- return place;
+/* 环境道具剥离清单：场景里已有的东西不再随角色凭空出现。
+   手持物/教学道具（burger/cup/butterfly/shovel/magnifier/bear/gift/balloon/light/pole/button…）保留。 */
+const STRIP_PROPS={
+  bed:1,blanket:1,clock:1,sun:1,moon:1,tv:1,sofa:1,table:1,chair:1,easel:1,canvas:1,
+  sink:1,faucet:1,door:1,box:1,tree:1,pond:1,pool:1,radio:1,swing:1,bush:1,mat:1,
+  cloud:1,bird:1,arcs:1,mic:1,car:1,skid:1,sight:1,stream:1,pole:1
+};
+function stripSceneProps(props,extra){
+  if(!props)return props;
+  const out={};
+  Object.keys(props).forEach(k=>{
+    if(STRIP_PROPS[k])return;
+    if(extra&&extra[k])return;
+    out[k]=props[k];
+  });
+  return out;
 }
-const CAN_FLY={hero:1,bird:1}, CAN_SWIM={hero:1,frog:1};
-/* 广场里没有天空/水面落点，因此 fly/swim 不进介词组合；其余地面动作在每个地标都合法。 */
-function validCombo(kind,pose,prop){
-  if(pose==='fly'||pose==='swim')return false;
-  if(!PLACE_VERBS[prop])return false;
-  return PLACE_VERBS[prop].indexOf(pose)>=0;
-}
-const COMBOS=[];
-NOUNS.forEach(n=>VERBS.forEach(v=>PLACES.forEach(p=>{
-  if(validCombo(n.kind,v.pose,p.prop))COMBOS.push({noun:n,verb:v,place:p});
-})));
-/* 连续 12 张线索：难度只靠"线索变长"递进 —— 不计时、不惩罚，拍错就再试一次 */
-const ROUND_PLAN=['noun','noun','item','item','action','action','action','place','place','full','full','full'];
 const AUDIENCES=[{kind:'cat'},{kind:'bunny'},{kind:'frog'},{kind:'shiba'}];
 
 /* ===== DOM & 缩放 ===== */
@@ -177,9 +223,7 @@ const cutCover=$('#cutCover');
 function resize(){const s=Math.min(window.innerWidth/1024,window.innerHeight/768);stage.style.transform='scale('+s+')';}
 window.addEventListener('resize',resize);resize();
 
-/* ===== 音频：全部 WebAudio 实时合成，零外部资源 =====
-   BGM 是一段轻快的“森林探案”小循环（木琴 + 低音 + 沙锤），
-   音效全部围绕相机动作做（对焦、快门、过卷、闪光）＋ 教学反馈（答对/答错/给星）。 */
+/* ===== 音频：全部 WebAudio 实时合成，零外部资源 ===== */
 let audioCtx = null, masterGain = null, musicGain = null, soundOn = true;
 let bgmTimer = null, bgmNext = 0, bgmStep = 0, bgmPlaying = false;
 
@@ -219,18 +263,18 @@ function noise(d, v, delay, hp) {
 /* ---- BGM：4 小节八分音符循环，MIDI 音高 ---- */
 const MIDI = m => 440 * Math.pow(2, (m - 69) / 12);
 const BGM = {
-  bpm: 108,
+  bpm: 63,
   mel: [
-    72, 76, 79, 76, 84, 79, 76, 72,
-    71, 74, 79, 74, 83, 79, 74, 71,
-    72, 76, 79, 84, 83, 79, 76, 72,
-    74, 79, 83, 86, 84, 79, 74, 79
+    72, 0, 76, 0, 79, 0, 76, 0,
+    84, 0, 79, 0, 76, 0, 72, 0,
+    71, 0, 74, 0, 79, 0, 74, 0,
+    72, 0, 0, 0, 67, 0, 0, 0
   ],
   bass: [
-    48, 0, 55, 0, 48, 0, 55, 0,
-    43, 0, 50, 0, 43, 0, 50, 0,
-    48, 0, 55, 0, 48, 0, 55, 0,
-    41, 0, 48, 0, 43, 0, 50, 0
+    48, 0, 0, 0, 55, 0, 0, 0,
+    43, 0, 0, 0, 50, 0, 0, 0,
+    48, 0, 0, 0, 55, 0, 0, 0,
+    41, 0, 0, 0, 43, 0, 0, 0
   ]
 };
 function pluck(freq, t, dur, vol, type) {
@@ -244,49 +288,60 @@ function pluck(freq, t, dur, vol, type) {
 }
 function bgmSchedule() {
   if (!audioCtx || !bgmPlaying) return;
-  const stepDur = 60 / BGM.bpm / 2;
+  const stepDur = 60 / BGM_ACTIVE.bpm / 2;
   while (bgmNext < audioCtx.currentTime + .18) {
-    const t = bgmNext, i = bgmStep % BGM.mel.length;
-    const m = BGM.mel[i];
-    if (m) { pluck(MIDI(m), t, stepDur * 1.7, .1, 'triangle'); pluck(MIDI(m + 12), t, stepDur * .9, .028, 'sine'); }
-    const b = BGM.bass[bgmStep % BGM.bass.length];
-    if (b) pluck(MIDI(b), t, stepDur * 2.8, .13, 'sine');
-    if (bgmStep % 2 === 0) noise(.05, .022, t - audioCtx.currentTime, 6500);
+    const t = bgmNext, i = bgmStep % BGM_ACTIVE.mel.length;
+    const m = BGM_ACTIVE.mel[i];
+    if (m) { pluck(MIDI(m), t, stepDur * 3.4, .055, 'sine'); pluck(MIDI(m + 12), t, stepDur * 2.4, .02, 'triangle'); }
+    const b = BGM_ACTIVE.bass[bgmStep % BGM_ACTIVE.bass.length];
+    if (b) pluck(MIDI(b), t, stepDur * 5.5, .07, 'sine');
+    if (bgmStep % 8 === 0) noise(.09, .012, t - audioCtx.currentTime, 5200);
     bgmStep++; bgmNext += stepDur;
   }
 }
+const BGM_LEVEL = {
+  bpm: 74,
+  mel: [
+    72, 0, 0, 76, 0, 0, 79, 0,
+    76, 0, 72, 0, 0, 0, 67, 0,
+    71, 0, 0, 74, 0, 0, 76, 0,
+    72, 0, 0, 0, 0, 0, 0, 0
+  ],
+  bass: [
+    48, 0, 0, 0, 0, 0, 55, 0,
+    43, 0, 0, 0, 50, 0, 0, 0,
+    41, 0, 0, 0, 0, 0, 43, 0,
+    48, 0, 0, 0, 0, 0, 0, 0
+  ]
+};
+let BGM_ACTIVE = BGM;
 function startBGM() {
   initAudio(); if (!audioCtx || bgmPlaying) return;
   bgmPlaying = true; bgmStep = 0; bgmNext = audioCtx.currentTime + .1;
   musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
   musicGain.gain.setValueAtTime(.0001, audioCtx.currentTime);
-  musicGain.gain.exponentialRampToValueAtTime(.42, audioCtx.currentTime + 1.4);
+  musicGain.gain.exponentialRampToValueAtTime(.3, audioCtx.currentTime + 2.2);
   if (!bgmTimer) bgmTimer = setInterval(bgmSchedule, 60);
   bgmSchedule();
 }
 function duckBGM(down) {
   if (!audioCtx || !musicGain) return;
-  musicGain.gain.setTargetAtTime(down ? .14 : .42, audioCtx.currentTime, .35);
+  musicGain.gain.setTargetAtTime(down ? .1 : .3, audioCtx.currentTime, .35);
 }
 
 const SFX = {
-  /* 相机动作 */
   focus() { beep(1480, .05, 'sine', .07); beep(2140, .06, 'sine', .05, .1); },
   shutter() { noise(.09, .18); noise(.07, .14, .12); beep(1500, .05, 'square', .05, 0, 600); },
   reload() { noise(.05, .1, 0, 900); beep(300, .07, 'square', .05, .02, 170); beep(540, .05, 'square', .04, .11); },
-  /* 教学反馈 */
   correct() { [659, 880, 1175].forEach((f, i) => beep(f, .16, 'triangle', .11, i * .065)); beep(1568, .34, 'sine', .05, .2); },
   wrong() { beep(392, .18, 'triangle', .1, 0, 330); beep(294, .24, 'triangle', .09, .14, 240); },
   star() { [784, 988, 1319, 1568].forEach((f, i) => beep(f, .2, 'sine', .075, i * .07)); },
-  /* UI */
   btn() { beep(760, .07, 'square', .06, 0, 520); },
-  /* 场景/流程 */
   cheer() { [523, 659, 784, 1047].forEach((f, i) => beep(f, .22, 'triangle', .1, i * .09)); beep(1318, .4, 'sine', .06, .36); },
   sigh() { beep(420, .62, 'sine', .12, 0, 190); beep(300, .7, 'triangle', .05, .05, 150); },
   run() { [800, 700, 600, 500, 420, 340].forEach((f, i) => beep(f, .09, 'square', .06, i * .07)); },
   win() { [523, 659, 784, 1047, 784, 1047, 1318].forEach((f, i) => beep(f, .3, 'triangle', .1, i * .16)); },
   level() { [392, 523, 659, 880].forEach((f, i) => beep(f, .25, 'triangle', .11, i * .11)); },
-  /* 森林里的小鸟叫（过场点缀） */
   bird() { beep(2400, .07, 'sine', .045, 0, 3100); beep(2300, .06, 'sine', .035, .1, 2900); }
 };
 function speak(text) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .85; u.pitch = 1.15; u.volume = 1; speechSynthesis.speak(u); } catch (e) {} }
@@ -309,7 +364,7 @@ const idleP=(o)=>gp({x:480,yaw:0,A:{left:[-40,45],right:[40,-45]},face:SMILE,...
 const CHEER_P=o=>gp({x:480,yaw:0,A:{left:[-165,-165],right:[165,165]},face:{mood:1,eyes:'open',mouth:'open'}},o);
 const SAD_P=h=>gp({x:480,yaw:0,head:{tilt:h},torso:.97,A:{left:[-30,-40],right:[30,40]},face:{mood:0,eyes:'squint',mouth:'o'}});
 
-/* 道具 SVG 小助手：HELD 的 12 件手持物仍在用，必须保留在作用域里。 */
+/* 道具 SVG 小助手 */
 const INK = '#263d4a';
 const P_ = (d, f, sw = 4) => `<path d="${d}" fill="${f}" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const C_ = (x, y, r, f, sw = 0) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="${f}"${sw ? ` stroke="${INK}" stroke-width="${sw}"` : ''}/>`;
@@ -355,7 +410,6 @@ window.RHYTHM_ANIMS=VERBS.map(v=>{
     hasFriend:kf.keys.some(k=>!!k.friend),propKeys:[...new Set(kf.keys.flatMap(k=>Object.keys(k.props||{})))],keys:kf.keys};
 });
 
-/* I-Spy 自己仍需要的少量非节奏剪辑：平静待机、观众情绪、手持物，以及家具上的坐/睡/吃/喝。 */
 defClip('idle',2400,'easeInOut','feet',[
   [0,idleP({})],
   [.5,idleP({A:{left:[-42,43],right:[42,-43]},head:{tilt:5},torso:1.02})],
@@ -398,20 +452,23 @@ defClip('cheer',900,'easeInOut','feet',[[0,CHEER_P(0)],[.5,CHEER_P(14)],[1,CHEER
 defClip('sad',2000,'easeInOut','feet',[[0,SAD_P(12)],[.5,SAD_P(16)],[1,SAD_P(12)]],sadDeco);
 function clipFor(kind,name){return CLIPS[name];}
 
-/* 双手捧物：手停在 ±42，物品宽约 ±45，正好是「捧着」的样子。鸟没有手，item 题不选鸟。 */
+/* 双手捧物 */
 const HOLD0=KP.build({ground:true,yaw:40,A:{left:[-35,55],right:[35,-55]},face:SMILE},
               {leftHand:{x:438,y:424},rightHand:{x:522,y:424}});
 const HOLD1=KP.build({ground:true,yaw:40,lean:2,A:{left:[-35,55],right:[35,-55]},face:SMILE},
               {leftHand:{x:438,y:417},rightHand:{x:522,y:417}});
 defClip('hold',1600,'easeInOut','feet',[[0,HOLD0],[.5,HOLD1],[1,HOLD0]]);
 
-
-function variantOf(verb,prop){
-  if(prop==='none'||prop==='grass'||prop==='sky'||prop==='water')return verb;
-  const seat=prop==='chair'||prop==='tree', floor=prop==='box'||prop==='table'||prop==='bed';
+/* 坐姿/睡姿变体：看舞台种类，不看介词 */
+function variantOf(verb,stage){
+  const st=STAGES[stage]||{};
+  const seat=st.kind==='seat'||stage==='stool'||stage==='bench';
   switch(verb){
     case 'sit': return seat?'sit_dangle':'sit_floor';
-    case 'sleep': return seat?'doze_dangle':'doze_floor';
+    case 'sleep':
+      if(stage==='bed')return 'sleep';        // 床上用共享睡姿（躺）
+      if(stage==='bench')return 'doze_dangle';
+      return 'doze_floor';
     case 'eat': return seat?'eat_dangle':'eat_floor';
     case 'drink': return seat?'drink_dangle':'drink_floor';
     default: return verb;
@@ -421,8 +478,6 @@ function sampleClip(c,t){
   const ks=c.keys;let i=0;
   while(i<ks.length-2&&t>ks[i+1].t)i++;
   const a=ks[i],b=ks[i+1],u=Math.max(0,Math.min(1,(t-a.t)/((b.t-a.t)||1)));
-  /* 端点直接取原关键帧并克隆：首尾逐字段深比较一致，且避免插值浮点噪声；
-     renderHost 会改 face，所以必须克隆，不能把关键帧对象交出去。 */
   const clone=p=>JSON.parse(JSON.stringify(p));
   if(u===0)return {pose:clone(a.pose),props:clone(a.props),t};
   if(u===1)return {pose:clone(b.pose),props:clone(b.props),t};
@@ -456,15 +511,7 @@ function boundsOf(c,kind){
 }
 /* 落脚/坐点：rig 坐标中的参考点，对应道具上的接触点 */
 const ANCH={
-  none:{feet:[105,176],seat:[100,174],lie:[105,176],air:[105,90],water:[105,150]},
-  grass:{feet:[105,154],seat:[98,152],lie:[108,154]},
-  chair:{feet:[105,133],seat:[92,133]},
-  bed:{feet:[112,112],seat:[78,112],lie:[118,112]},
-  box:{feet:[105,128],seat:[100,124]},
-  table:{feet:[105,186],seat:[100,185],lie:[105,186],scale:.8},
-  tree:{feet:[118,110],seat:[112,110]},
-  sky:{air:[105,58]},
-  water:{water:[105,140]}
+  none:{feet:[105,176],seat:[100,174],lie:[105,176],air:[105,90],water:[105,150]}
 };
 const PAD={seat:[10,14],lie:[30,38]};
 function anchorRig(c,kind){
@@ -479,29 +526,12 @@ function anchorRig(c,kind){
   }
 }
 function comboParams(h,c){
-  const A=ANCH[h.prop]||ANCH.none,a=A[c.support]||ANCH.none[c.support]||ANCH.none.feet;
-  return {a,r:anchorRig(c,h.kind),s:BASE_S*(A.scale||1)};
+  const A=ANCH.none,a=A[c.support]||ANCH.none.feet;
+  return {a,r:anchorRig(c,h.kind),s:BASE_S};
 }
 function comboTF(h,c){
   const P=comboParams(h,c);
   return `translate(${P.a[0]} ${P.a[1]}) scale(${f2(P.s)}) translate(${f2(-P.r.x)} ${f2(-P.r.y)})`;
-}
-/* 预览/图标：目标在场景里的真实组合（道具 + 角色），viewBox 覆盖道具框与角色边界 */
-function comboPreviewIn(box,kind,verb,prop,W,H){
-  const c=clipFor(kind,variantOf(verb,prop)),P=comboParams({kind,prop},c),b=boundsOf(c,kind);
-  let x0=5,y0=20,x1=205,y1=190;
-  [[b.x0,b.y0],[b.x1,b.y0],[b.x0,b.y1],[b.x1,b.y1]].forEach(([x,y])=>{
-    const X=P.a[0]+P.s*(x-P.r.x),Y=P.a[1]+P.s*(y-P.r.y);
-    x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);
-  });
-  const pad=8,art=PROP_ART[prop]||{};
-  const layer=s=>`<svg x="5" y="20" width="200" height="170" viewBox="0 0 200 170" overflow="visible">${s}</svg>`;
-  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="${f2(x0-pad)} ${f2(y0-pad)} ${f2(x1-x0+2*pad)} ${f2(y1-y0+2*pad)}" preserveAspectRatio="xMidYMid meet" style="overflow:visible">`+
-    (art.back?layer(art.back):'')+`<g class="rigHost"></g>`+(art.front?layer(art.front):'')+`</svg>`;
-  return makeHost(box.querySelector('.rigHost'),kind,variantOf(verb,prop),prop,null);
-}
-function previewHost(box,t,mode,W,H){
-  return fitHostIn(box,t.noun.kind,mode==='noun'?'idle':variantOf(t.verb.pose,'none'),W,H);
 }
 function fitTF(h,c){
   const b=boundsOf(c,h.kind),W=h.W,H=h.H,bw=b.x1-b.x0,bh=b.y1-b.y0,s=Math.min((W-6)/bw,(H-6)/bh);
@@ -522,14 +552,7 @@ function fitHostIn(box,kind,clipName,W,H){
   return makeHost(box.querySelector('.rigHost'),kind,clipName,'none',{W,H});
 }
 function setOverride(h,clipName,ms,face){h.over={clip:clipFor(h.kind,clipName),until:performance.now()+ms,face:face||null};}
-/* 标签跟着角色的头走：用同一套 skeleton + combo 变换算出头部在 item 里的像素位置，
-   贴边时夹在画面内，并让气泡下沿的小尖继续指着头 */
-/* 标签跟着角色的头走：用同一套 skeleton + combo 变换算出头部中心的像素位置，
-   高度按每个物种的头大小 + 耳尖算；贴边夹在画面内，并让下沿的小尖继续指着头。
-   每帧先把所有标签的位置收集起来，最后统一排一次，避免两个标签叠在一起看不清。 */
 const labelQ=[];
-/* 小鸟不走人形骨架，头的位置得按 birdFigure 的真实画法算：
-   髋 + 身体轴 × 52k 是头心，头圆半径 35k，呆毛再高 11k → 头顶约在头心上方 43k。 */
 function birdHeadTop(sk,pose,clip){
   const k=pose.scale, U=sk.upper*Math.PI/180;
   const LEG=72*k, fg=(sk.leftFoot.y+sk.rightFoot.y)/2;
@@ -546,7 +569,7 @@ function layoutLabel(h,sk,pose,c,t){
   let cx0,cy0,lift;
   if(h.kind==='bird'){
     const b=birdHeadTop(sk,pose,c.name);
-    cx0=b.x;cy0=b.y;lift=13*L.sc;                // cy0 已经是头顶（含呆毛），只留一点点缝
+    cx0=b.x;cy0=b.y;lift=13*L.sc;
   }else{
     cx0=sk.head.x+(sk.shoulder.x-sk.head.x)*mix;
     cy0=sk.head.y+(sk.shoulder.y-sk.head.y)*mix;
@@ -555,20 +578,17 @@ function layoutLabel(h,sk,pose,c,t){
   }
   const hx=P.a[0]+P.s*(cx0-P.r.x), hy=P.a[1]+P.s*(cy0-P.r.y);
   const x=110+(hx-110)*L.sc, y=184.5+(hy-184.5)*L.sc;
-  L.w=L.el.offsetWidth||L.w||0;            // 每帧量一次，字体换行变了也能跟上
+  L.w=L.el.offsetWidth||L.w||0;
   const left=parseFloat(L.item.style.left)||0, top0=parseFloat(L.item.style.top)||0;
-  /* topY 是相对 item 的局部坐标（写 style.top 用），stageY 是换算到舞台的坐标（判断互相遮挡用） */
   L.q={stageX:left+x, topY:y-lift, stageY:top0+y-lift};
   labelQ.push(L);
 }
 function applyLabels(){
   if(!labelQ.length)return;
-  const GAP=8,MIN=10,MAX=950,BH=38;            // BH：气泡高度，上下不交叠的就不用互相让位
+  const GAP=8,MIN=10,MAX=950,BH=38;
   const list=labelQ.slice().sort((a,b)=>a.q.stageX-b.q.stageX);
-  list.forEach(L=>{const h=(L.w||0)/2;L.ty=L.q.topY;L.sy=L.q.stageY;L.cur=Math.max(MIN+h,Math.min(MAX-h,L.q.stageX));});
+  list.forEach(L=>{const h=(L.w||0)/2;L.ty=L.q.topY;L.sy=L.q.stageY;L.cur=Math.max(MIN+h,Math.min(MAX-h,L.q.stageX));L.home=L.q.stageX;});
   for(let pass=0;pass<3;pass++){
-    /* 只跟"上下真的会撞"的标签让位：高处和低处各占各的位置，
-       不会被推到离自己角色很远的空位上，小尖也就始终指着自己的头。 */
     for(let i=0;i<list.length;i++){
       const L=list[i],h=(L.w||0)/2;
       for(let j=i-1;j>=0;j--){
@@ -577,7 +597,6 @@ function applyLabels(){
         if(L.cur-h<P.cur+ph+GAP)L.cur=Math.min(MAX-h,P.cur+ph+GAP+h);
       }
     }
-    /* 一排实在塞不下（重词标签多），把后一个抬到上一排，宁可高一点也不叠字 */
     let raised=0;
     for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
       const A=list[i],B=list[j],ha=(A.w||0)/2,hb=(B.w||0)/2;
@@ -588,9 +607,11 @@ function applyLabels(){
   }
   for(const L of labelQ){
     const w=L.w||0,half=w/2,left=parseFloat(L.item.style.left)||0;
+    /* 气泡最多水平挪 70px，宁可往上叠也不飘到别人头上 */
+    if(L.home!=null)L.cur=Math.max(L.home-70,Math.min(L.home+70,L.cur));
     L.el.style.left=(L.cur-left)+'px';
     L.el.style.top=L.ty+'px';
-    L.el.style.transform='translate(-50%,-100%)';
+    L.el.style.transform='translate(-50%,-100%)'+(window.PlazaScene&&PlazaScene.isZoomed&&PlazaScene.isZoomed()?' scale(.42)':'');
     const tip=Math.max(12,Math.min(w-12,L.q.stageX-(L.cur-half)));
     L.el.style.setProperty('--tip',tip+'px');
   }
@@ -600,7 +621,6 @@ function applyLabels(){
 function renderHost(h,now){
   const ov=h.over&&now<h.over.until?h.over:null;
   const c=ov?ov.clip:h.clip;
-  const indoor=h.world?!!h.indoor:true;
   if(!ov&&h.blend&&window.BlendEngine){
     const BE=BlendEngine;
     const up=h.blend.upper,low=h.blend.lower;
@@ -610,9 +630,10 @@ function renderHost(h,now){
     const tU=maxU*phaseU;
     const tL=low==='none'?0:(BE.isLoopAction(low)?maxL*(((now+h.phase*1.31)%durL)/durL):maxL);
     const res=BE.blendActions(up,tU,low,tL,{
-      treadmill:true,showUpperProps:true,showLowerProps:true,showSceneProps:indoor,showFx:true
+      treadmill:true,showUpperProps:true,showLowerProps:true,showSceneProps:false,showFx:true
     });
-    if(h.blend.lowerBase==='sit'&&res.sampleL&&res.sampleL.props){res.sampleL={...res.sampleL,props:{...res.sampleL.props}};delete res.sampleL.props.chair;}
+    if(res.sampleU&&res.sampleU.props)res.sampleU={...res.sampleU,props:stripSceneProps(res.sampleU.props,h.stripExtra)};
+    if(res.sampleL&&res.sampleL.props)res.sampleL={...res.sampleL,props:stripSceneProps(res.sampleL.props,h.stripExtra)};
     const pose={...res.pose,face:{...res.pose.face,...(h.face||{})}};
     res.pose=pose;
     const lp=BE.lowerPropsSvg(res,h.uid),upProps=BE.upperPropsSvg(res,h.uid);
@@ -634,7 +655,7 @@ function renderHost(h,now){
     const actionT=isLoop?cycle*c.lastT:(cycle<.78?(cycle/.78)*c.lastT:c.lastT);
     const raw=LV.sampleAction(c.rhythmId,actionT);
     const pose={...raw.pose,face:{...raw.pose.face,...(ov&&ov.face||{}),...(h.face||{})}};
-    const frame={...raw,id:h.uid,pose,props:stripOutdoorSceneProps(raw.props,indoor)};
+    const frame={...raw,id:h.uid,pose,props:stripSceneProps(raw.props,h.stripExtra)};
     const drawHero=(pp,part)=>LV.animals.drawCharacter(pp,h.kind,part,c.name);
     const drawFriend=(pp,part)=>LV.animals.drawFriend(pp,h.kind,part);
     const theme=['bunny','shiba','frog'].includes(h.kind)?h.kind:'hero';
@@ -650,7 +671,7 @@ function renderHost(h,now){
   const s=sampleClip(c,t),pose=s.pose;
   pose.face={...pose.face,...(ov&&ov.face||{}),...(h.face||{})};
   const sk=RG.skeleton(pose),ctx={kind:h.kind,uid:h.uid,prop:h.prop};
-  const d=c.deco?c.deco({sk,pose,t,props:s.props,ctx}):null;
+  const d=c.deco?c.deco({sk,pose,t,props:stripSceneProps(s.props,h.stripExtra),ctx}):null;
   const art=c.draw?c.draw({sk,pose,t,props:s.props,ctx}):LV.animals.drawCharacter(pose,h.kind,'all',c.name);
   let inner=(d?d.back:'')+art+(d?d.front:'');
   if(h.held)inner+=heldArt(h.held.def,h.held.colors);
@@ -676,44 +697,27 @@ function frameLoop(ts){
 }
 requestAnimationFrame(frameLoop);
 
-/* 道具：back 在角色后面，front 盖住角色的下半身 */
-const PROP_ART={
- chair:{back:`<rect x="52" y="44" width="96" height="78" rx="10" fill="#d79a5b" stroke="#8b5e37" stroke-width="5"/><rect x="44" y="112" width="112" height="20" rx="6" fill="#e8ad6c" stroke="#8b5e37" stroke-width="5"/><rect x="52" y="130" width="14" height="36" fill="#a5744c"/><rect x="134" y="130" width="14" height="36" fill="#a5744c"/>`},
- table:{front:`<rect x="14" y="46" width="172" height="20" rx="7" fill="#e0b57e" stroke="#9a6d43" stroke-width="5"/><rect x="30" y="66" width="15" height="120" fill="#a5744c"/><rect x="155" y="66" width="15" height="120" fill="#a5744c"/>`},
- box:{back:`<path d="M38 76 L100 58 L162 76 L100 96 Z" fill="#f0c98a" stroke="#b8864b" stroke-width="4"/><path d="M48 76 L100 63 L152 76 L100 89 Z" fill="#6b4424"/>`,
-      front:`<path d="M38 76 L100 96 L100 158 L38 132 Z" fill="#d9a869" stroke="#b8864b" stroke-width="4"/><path d="M162 76 L100 96 L100 158 L162 132 Z" fill="#e6b879" stroke="#b8864b" stroke-width="4"/>`},
- bed:{back:`<rect x="18" y="106" width="164" height="44" rx="8" fill="#f4e3cf" stroke="#b69275" stroke-width="4"/><rect x="18" y="90" width="164" height="18" rx="8" fill="#fff8ee" stroke="#b69275" stroke-width="4"/><rect x="24" y="62" width="26" height="50" rx="6" fill="#d9b08c" stroke="#b69275" stroke-width="3"/><rect x="30" y="150" width="12" height="18" fill="#9a6d43"/><rect x="158" y="150" width="12" height="18" fill="#9a6d43"/>`},
- tree:{back:`<rect x="90" y="80" width="20" height="86" rx="6" fill="#a5744c"/><circle cx="100" cy="64" r="48" fill="#4ea15a"/><circle cx="66" cy="78" r="30" fill="#5caf65"/><circle cx="134" cy="78" r="30" fill="#5caf65"/><rect x="100" y="92" width="72" height="12" rx="6" fill="#a5744c" stroke="#8b5e37" stroke-width="3"/>`},
- sky:{back:`<path d="M22 132 q12 -22 30 -6 q14 -24 34 -4 q18 -16 30 6 q16 -4 20 12 H20 q-8 -8 2 -8Z" fill="#fff" opacity=".95" stroke="#dbeaf2" stroke-width="3"/><path d="M112 82 q10 -16 24 -4 q12 -16 26 2 q12 -2 14 10 H110 q-6 -6 2 -8Z" fill="#fff" opacity=".85"/>`},
- water:{back:`<ellipse cx="100" cy="126" rx="88" ry="34" fill="#7fd1ea" stroke="#cdeef8" stroke-width="5"/>`,
-      front:`<path d="M12 126 Q100 116 188 126 Q190 150 170 152 Q100 166 30 152 Q10 150 12 126Z" fill="#7fd1ea" opacity=".55"/><path d="M22 124 q18 -8 36 0 t36 0 t36 0 t36 0" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/>`},
- /* 草地：在真实草地上不能画成一块亮绿圆饼（像煎饼/水洼），改成"柔和落地阴影 + 一小丛细草" */
- grass:{back:`<ellipse cx="100" cy="132" rx="74" ry="18" fill="#2f6b39" opacity=".16"/><ellipse cx="100" cy="130" rx="44" ry="10" fill="#2f6b39" opacity=".12"/>`,
-      front:`<path d="M46 131 q-3 -13 -9 -19 M62 132 q2 -16 7 -22 M78 132 q-2 -18 -3 -26 M96 132 q3 -20 9 -28 M114 132 q2 -14 8 -20 M132 131 q-2 -16 -7 -22 M150 132 q3 -12 8 -18" fill="none" stroke="#4f9e4e" stroke-width="4" stroke-linecap="round"/>`}
-};
 const propLayer=(inner,cls)=>`<div class="prop ${cls}"><svg viewBox="0 0 200 170" width="200" height="170">${inner}</svg></div>`;
-const propOf=p=>'none';
-function comboHTML(prop){
-  const art=PROP_ART[prop]||{};
-  return `<div class="combo">${art.back?propLayer(art.back,'back'):''}<div class="critter"><svg viewBox="0 0 210 190" width="210" height="190"><g class="rigHost"></g></svg></div>${art.front?propLayer(art.front,'front'):''}</div>`;
+function comboHTML(){
+  return `<div class="combo"><div class="critter"><svg viewBox="0 0 210 190" width="210" height="190"><g class="rigHost"></g></svg></div></div>`;
 }
 
-/* 常驻观众：4 个宿主，随 cheer/sigh 切换剪辑 */
+/* 常驻观众 */
 const audHosts=AUDIENCES.map((a,i)=>fitHostIn(document.getElementById('aud'+(i+1)),a.kind,'idle',84,84));
 
-/* ===== 360° 小镇广场场景：SVG 剪纸拼贴背景，角色 DOM 仍叠在其上 ===== */
-const depthZ=d=>4+Math.round(d*10);      // 远低近高：近处的元素压住远处的
+/* ===== 360° 小镇广场场景 ===== */
 window.PlazaScene.mount(scene);
 
-/* ===== 360° 三层视差落点：同层同尺寸，远/中/近分别为 .56/.78/1 ===== */
 function layerW(layer){return (PlazaScene.LAYER_W&&PlazaScene.LAYER_W[layer])||PlazaScene.PAN_W||3600;}
 function layerCfg(layer){return (PlazaScene.LAYER_CFG&&PlazaScene.LAYER_CFG[layer])||PlazaScene.LAYER_CFG.back;}
 function wrapWorldX(x,W){W=W||PlazaScene.PAN_W;return ((x%W)+W)%W;}
 function wrapDx(a,b,W){W=W||PlazaScene.PAN_W;return ((a-b+W*1.5)%W)-W*.5;}
 function layerDist(a,b,W){return Math.abs(wrapDx(a,b,W));}
+function degOf(layer,x){return x/layerW(layer)*360;}
+function degDist(a,b){return Math.abs(((a-b+540)%360)-180);}
 function claimLayerX(layer,desired,taken){
   const W=layerW(layer);
-  const minD=layer==='front'?224:(layer==='mid'?176:132);
+  const minD=layer==='front'?260:(layer==='mid'?205:150);
   const offs=[0];
   for(let k=1;k<=14;k++){offs.push(k*42,-k*42);}
   for(const off of offs){
@@ -726,69 +730,128 @@ function claimLayerX(layer,desired,taken){
   }
   return wrapWorldX(desired,W);
 }
-function finishSpot(p,layer,desiredX,ay,taken){
+/* 全局视觉近距判定：同层世界x<95 或跨层角度差<6.5° 就算叠人 */
+function spotConflict(a,b){
+  /* 直接按当前镜头下的屏幕 x 判定视觉叠人：各层视差速率不同，
+     角度/世界x换算都不准确，只有 worldXToScreenX 是真实视觉位置 */
+  if(!a||!b)return false;
+  if(!window.PlazaScene||!PlazaScene.worldXToScreenX)return false;
+  const sa=PlazaScene.worldXToScreenX(a.worldX,a.layer);
+  const sb=PlazaScene.worldXToScreenX(b.worldX,b.layer);
+  return Math.abs(sa-sb)<100;
+}
+function finishSpot(p,layer,desiredX,ay,taken,scaleK){
   const cfg=layerCfg(layer),W=layerW(layer);
   taken[layer]=taken[layer]||[];
-  const x=claimLayerX(layer,desiredX,taken[layer]);
+  taken.degs=taken.degs||[];
+  /* 跨层也要错开：全景里视觉重叠与否只看角度，不看层内 x */
+  /* 绑死物体的舞台（画架/门/秋千/泥巴/派对桌）不许被抢位逻辑拖走 */
+  const pin=p._lm&&p._lm.pin;
+  let x=pin?wrapWorldX(desiredX,W):claimLayerX(layer,desiredX,taken[layer]);
+  if(!pin&&taken.degs.some(d=>degDist(degOf(layer,x),d)<7.5)){
+    const cand=[];
+    for(let k=1;k<=24;k++)cand.push(k*45,-k*45);
+    for(const off of cand){
+      const x2=wrapWorldX(desiredX+off,W);
+      if(!taken.degs.some(d=>degDist(degOf(layer,x2),d)<7.5)&&taken[layer].every(u=>layerDist(x2,u,W)>=150)){x=x2;break}
+    }
+  }
+  /* 池塘 x1060-1560 是严格禁入区：挤位/错位 logic 也不许把后层角色放进去 */
+  if(layer==='back'&&x>1060&&x<1560)x=(x<1310)?1045:1575;
   taken[layer].push(x);
-  p.spot={layer:layer,worldX:x,ax:x,ay:ay,s:cfg.scale,z:cfg.z,indoor:!!(p._lm&&p._lm.indoor)};
+  taken.degs.push(degOf(layer,x));
+  p.spot={layer:layer,worldX:x,ax:x,ay:ay,s:cfg.scale*(scaleK||1),z:cfg.z,indoor:!!(p._lm&&p._lm.indoor)};
   p.worldX=x;
 }
-function needsSceneAnchor(p,mode){
-  if(mode==='place'||mode==='full')return true;
-  return p.pose==='sleep'||p.pose==='sit'||p.place.prop==='in_the_house'||p.place.prop==='on_stool';
+/* 舞台落点：landmark 池轮流发牌，卧室落点不 jitter（床面/房间很小） */
+let spotTaken={back:[],mid:[],front:[],degs:[],occ:{}};
+function resetSpotTaken(){spotTaken={back:[],mid:[],front:[],degs:[],occ:{}};}
+/* 床面/凳面是独占资源：一个角色躺/坐了，别人不能再上同一张床/凳 */
+function claimExclusiveSpot(landmark,arr){
+  spotTaken.occ[landmark]=spotTaken.occ[landmark]||{};
+  const free=[];
+  for(let k=0;k<arr.length;k++)if(!spotTaken.occ[landmark][k])free.push(k);
+  if(!free.length)return -1;
+  const pick=free[Math.floor(Math.random()*free.length)];
+  spotTaken.occ[landmark][pick]=true;
+  return pick;
 }
-/* 地标落点来自 PlazaScene.LANDMARKS；动作题里的 sleep/sit/watch 等互动动作也锚到长椅、圆凳或室内，
-   其余角色均匀散布在远/中/近三层全景里。 */
 function assignSpots(placements){
-  const mode=modeOf(),taken={back:[],mid:[],front:[]};
-  const pools={},reuse={};
+  const taken=spotTaken;
+  const pools={};
   placements.forEach(p=>{
-    if(!needsSceneAnchor(p,mode))return;
-    const arr=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS[p.place.prop])||[];
-    if(!arr.length)return;
-    if(!pools[p.place.prop])pools[p.place.prop]=shuffle(arr.slice());
-    if(!pools[p.place.prop].length){pools[p.place.prop]=shuffle(arr.slice());reuse[p.place.prop]=(reuse[p.place.prop]||0)+1;}
-    const a=pools[p.place.prop].pop();
-    const reused=(reuse[p.place.prop]||0)>0;
-    const jitter=reused?(Math.random()-.5)*150:(Math.random()-.5)*28;
-    p._lm={layer:a.layer,x:a.worldX+jitter,ay:a.ay,indoor:!!a.indoor};
+    if(p.spot)return;
+    let st=STAGES[p.stage]||STAGES.grass;
+    let arr=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS[st.landmark])||[];
+    if(arr.length){
+      if(st.kind==='bed'||st.kind==='seat'){
+        /* 独占床/凳：占满先试该动词的其他舞台（bed→bench），实在没有才退到草地/广场 */
+        let idx=claimExclusiveSpot(st.landmark,arr);
+        if(idx<0){
+          const alts=((VERB_STAGE[p.pose]||{}).stages||[]).filter(s2=>s2!==p.stage);
+          for(const s2 of alts){
+            const st2=STAGES[s2];if(!st2)continue;
+            const arr2=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS[st2.landmark])||[];
+            if(st2.kind==='bed'||st2.kind==='seat'){
+              const i2=claimExclusiveSpot(st2.landmark,arr2);
+              if(i2>=0){p.stage=s2;st=st2;arr=arr2;idx=i2;break;}
+            }else{p.stage=s2;st=st2;arr=arr2;break;}
+          }
+        }
+        if(idx>=0){
+          const a=arr[idx];
+          const jitter=a.bedroom?(Math.random()-.5)*6:(Math.random()-.5)*20;
+          p._lm={layer:a.layer,x:a.worldX+jitter,ay:a.ay,indoor:!!a.indoor,scaleK:a.scaleK||1,fixedX:!!a.bedroom};
+        }else if(!(STAGES[p.stage].kind==='bed'||STAGES[p.stage].kind==='seat')){
+          /* 已退到非独占舞台：走下面的普通池 */
+        }else{
+          p.stage=(st.kind==='bed')?'grass':'plaza';
+          st=STAGES[p.stage];arr=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS[st.landmark])||[];
+        }
+      }
+      if(!p._lm&&arr.length){
+        if(!pools[p.stage])pools[p.stage]=shuffle(arr.slice());
+        if(!pools[p.stage].length)pools[p.stage]=shuffle(arr.slice());
+        const a=pools[p.stage].pop();
+        const PIN_LM={by_easel:1,at_cafe_door:1,at_swing:1,soil_patch:1,by_party_table:1};
+        const pinned=!!st.fixed||!!PIN_LM[st.landmark];
+        const jitter=a.bedroom?(Math.random()-.5)*6:(pinned?(Math.random()-.5)*10:(Math.random()-.5)*44);
+        p._lm={layer:a.layer,x:a.worldX+jitter,ay:a.ay,indoor:!!a.indoor,scaleK:a.scaleK||1,fixedX:!!a.bedroom,pin:pinned};
+      }
+    }
   });
   placements.forEach(p=>{
-    if(p._lm)finishSpot(p,p._lm.layer,p._lm.x,p._lm.ay,taken);
+    if(p.spot||!p._lm)return;
+    if(p._lm.fixedX){
+      /* 卧室落点不参与抢位：床面/房间落点精确，x 不挪 */
+      const cfg=layerCfg(p._lm.layer);
+      p.spot={layer:p._lm.layer,worldX:wrapWorldX(p._lm.x,layerW(p._lm.layer)),ax:p._lm.x,ay:p._lm.ay,
+        s:cfg.scale*p._lm.scaleK,z:cfg.z,indoor:true};
+      p.worldX=p.spot.worldX;
+      delete p._lm;
+    }else{
+      const sk=p._lm.scaleK;
+      finishSpot(p,p._lm.layer,p._lm.x,p._lm.ay,taken,sk);
+      delete p._lm;
+    }
   });
-  const rest=placements.filter(p=>!p.spot);
-  if(mode==='place'||mode==='full'){
-    rest.forEach(p=>{
-      const layer=rand(['back','mid','front']),cfg=layerCfg(layer);
-      finishSpot(p,layer,Math.random()*layerW(layer),cfg.y,taken);
-    });
-  }else{
-    const order=shuffle(['back','mid','front']),groups={back:[],mid:[],front:[]};
-    rest.forEach((p,i)=>groups[order[i%3]].push(p));
-    Object.keys(groups).forEach(layer=>{
-      const arr=shuffle(groups[layer]),W=layerW(layer),cfg=layerCfg(layer),n=arr.length;
-      arr.forEach((p,k)=>{
-        const slot=(k+.5)*W/Math.max(1,n);
-        const jitter=(Math.random()-.5)*Math.min(130,W/Math.max(1,n)*.3);
-        finishSpot(p,layer,slot+jitter,cfg.y,taken);
-      });
-    });
-  }
-  placements.forEach(p=>{delete p._lm;delete p._fallback;});
+  placements.forEach(p=>{delete p._lm;});
 }
 function rand(a){return a[Math.floor(Math.random()*a.length)];}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
-/* 连续 12 张；没有命数、没有倒计时，只有"拍对了几张"和"一次就拍对几张" */
+/* ===== 游戏状态 ===== */
 let game={round:0,stageScore:0,total:0,perfect:0,target:null,items:[],
           state:'menu',attempts:0,hinted:false,recent:[],wrongs:[],
-          gameMode:'challenge',pos:{noun:true,verb:false,prep:false},session:0};
+          gameMode:'practice',level:null,roundOrder:[],session:0};
 
 /* ===== 360° 相机输入与 DOM 角色同步 ===== */
 let dragState=null,lastDragEnd=-1000,inertiaDegPerSec=0,heldRotDir=0,rotBtnDownAt=0,lastCameraT=0;
 const rotKeys=new Set();
-function rotateInputAllowed(){return game.state==='playing'||game.state==='menu';}
+function rotateInputAllowed(){
+  if(window.PlazaScene&&PlazaScene.isZoomed&&PlazaScene.isZoomed())return false;   // 变焦进卧室时锁住拖动
+  return game.state==='playing'||game.state==='menu'||game.state==='explore';
+}
 function dismissDragHint(){const el=$('#dragHint');if(el)el.classList.add('used');}
 function updateCameraControls(now){
   if(!window.PlazaScene)return;
@@ -819,15 +882,42 @@ function syncItemsToCamera(now){
     }else{
       p.el.style.display='';p.el.style.left=(sx-110).toFixed(1)+'px';p.visible=true;
     }
+    /* walk/run/ride/swim/fly/roll 水平往返位移，转向时自动镜像翻转，限定在安全车道内 */
+    if(p.mover){
+      if(p.mover.x0==null)p.mover.x0=p.spot.ax;
+      const W=layerW(p.spot.layer);
+      const cyc=(now/1000*p.mover.speed/(2*p.mover.range))+p.mover.phase;
+      const tri=Math.abs((cyc%2)-1)*2-1;   /* -1..1 三角波往返 */
+      const off=tri*p.mover.range;
+      const wx=wrapWorldX(p.mover.x0+off,W);
+      p.spot.worldX=wx;p.worldX=wx;
+      const sx2=PlazaScene.worldXToScreenX(wx,p.spot.layer);
+      if(sx2<-160||sx2>PlazaScene.VIEW_W+160){
+        p.el.style.display='none';p.visible=false;
+      }else{
+        p.el.style.display='';p.el.style.left=(sx2-110).toFixed(1)+'px';p.visible=true;
+      }
+      /* cyc%2<1 时段三角波递减（向左走），>=1 时段向右走；向左时镜像 */
+      const goingLeft=(cyc%2)<1;
+      const crit=p.el.querySelector('.critter');
+      if(crit)crit.style.transform=goingLeft?'scaleX(-1)':'';
+    }
+    /* come/go 纵深走位：come 从远及近走来（渐大渐低），go 越走越远（渐小渐高） */
+    if(p.depth&&p.visible){
+      const ph=((now/5200)+p.depth.phase)%1;
+      const f=p.depth.dir>0?ph:1-ph;
+      const ay=p.spot.ay+(-26+f*52);
+      p.el.style.top=(ay-184.5).toFixed(1)+'px';
+      const sc=p.spot.s*(0.82+f*0.36);
+      const cb=p.el.querySelector('.combo');
+      if(cb)cb.style.transform='scale('+sc.toFixed(3)+')';
+    }
     if(p.host)p.host.hiddenByCamera=!p.visible;
   }
 }
-/* 注意：这里刻意不使用 setPointerCapture()。
-   一旦 viewport 捕获了指针，浏览器会把随后的 pointerup / click 重新定向到 #viewport，
-   .item 上的 click 监听器就永远收不到事件，点选正确答案会变成"没反应"。
-   改为在 window 上监听 move/up/cancel，拖动照样能在指针移出 viewport 后继续追踪。 */
 viewport.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(!rotateInputAllowed())return;
   dragState={id:e.pointerId,startX:e.clientX,lastX:e.clientX,totalDx:0,lastT:performance.now(),vel:0};
   inertiaDegPerSec=0;viewport.classList.add('dragging');
 });
@@ -864,9 +954,8 @@ function bindRotButton(sel,dir){
   const btn=$(sel);if(!btn)return;
   btn.addEventListener('pointerdown',e=>{
     e.preventDefault();e.stopPropagation();
+    if(!rotateInputAllowed())return;
     heldRotDir=dir;rotBtnDownAt=performance.now();btn.classList.add('holding');dismissDragHint();
-    /* 这里保留指针捕获：旋转按钮自身就是 click 目标，捕获不会像 #viewport 那样把
-       click 抢走；而按住按钮拖到按钮外时还要靠 lostpointercapture 松开 heldRotDir。 */
     try{btn.setPointerCapture(e.pointerId);}catch(err){}
   });
   const release=e=>{
@@ -893,187 +982,412 @@ document.addEventListener('keyup',e=>{
 });
 window.addEventListener('blur',()=>rotKeys.clear());
 
-/* ============================================================
-   单局生命周期（依据《L0 小游戏设计与提案规范》第五节）
-   入口 → 12 张连续线索（认角色 / 看动作 / 找位置 / 全都拍）→ 结算 → 星星
-   - 每张一条线索、12~18 个环绕广场的候选；不计时、不扣命，拍错只做教学反馈后原地再来
-   - 结算只保留"完赛"一种：拍对数、一次就拍对、错过的词
-   - 星星：只给首胜，重玩只记最好成绩
-   ============================================================ */
+/* ===== 存档 ===== */
 const SAVE_KEY='ispy_master_save_v1';
-
 function loadSave(){try{const o=JSON.parse(localStorage.getItem(SAVE_KEY));return o&&typeof o==='object'?{cleared:!!o.cleared,best:o.best|0}:{cleared:false,best:0};}catch(e){return {cleared:false,best:0};}}
 function saveSave(o){try{localStorage.setItem(SAVE_KEY,JSON.stringify(o));}catch(e){}}
-function modeOf(){
-  if(game.gameMode!=='free')return ROUND_PLAN[game.round]||'full';
-  const n=!!game.pos.noun,v=!!game.pos.verb,p=!!game.pos.prep;
-  if(v&&p)return 'full';
-  if(n&&v)return 'action';
-  if(n&&p)return 'place';
-  if(v)return 'action';
-  if(p)return 'place';
-  return 'noun';
-}
-function roundCount(){
-  const mode=modeOf();
-  return (mode==='noun'||mode==='item')?12+Math.floor(Math.random()*5):12+Math.floor(Math.random()*7);
-}
-function clueEn(t,mode){
-  if(mode==='item')return t.item.w;
-  if(mode==='noun')return t.noun.w;
-  if(mode==='action')return t.noun.w+' '+t.verb.w;
-  if(mode==='place')return t.noun.w+' '+t.place.w;
-  return t.noun.w+' '+t.verb.w+' '+t.place.w;
-}
-const PROG={'wake-up':'waking up',look:'looking',see:'seeing',watch:'watching',listen:'listening',sing:'singing',play:'playing',draw:'drawing',eat:'eating',drink:'drinking',sleep:'sleeping',wash:'washing',sit:'sitting',stand:'standing',walk:'walking',run:'running',jump:'jumping',fly:'flying',go:'going',come:'coming',stop:'stopping',find:'finding',give:'giving',help:'helping',clean:'cleaning',cut:'cutting',dig:'digging',ride:'riding',thank:'thanking',kick:'kicking',welcome:'welcoming',open:'opening',close:'closing',roll:'rolling',hug:'hugging',kiss:'kissing',swim:'swimming',lose:'losing',start:'starting',wake:'waking up'};
-function clueZh(t,mode){
-  if(mode==='item')return t.item.zh;
-  if(mode==='noun')return t.noun.zh;
-  if(mode==='action')return t.noun.zh+'在'+t.verb.zh;
-  if(mode==='place')return t.noun.zh+'在'+t.place.zh.replace(/^在/,'');
-  return t.noun.zh+'在'+t.place.zh.replace(/^在/,'')+'，正在'+t.verb.zh;
-}
 
-/* ---- 场景：答案与干扰项同屏，每个干扰项只与目标差一项 ---- */
-function diffVariants(t,mode){
-  const out=[],seen={};
-  const key=o=>o.noun.w+'|'+o.pose+'|'+o.place.prop;
-  const add=(o,cat)=>{
-    if(o.noun.w===t.noun.w&&o.pose===t.verb.pose&&o.place.prop===t.place.prop)return;
-    if(seen[key(o)])return;
-    if(!validCombo(o.noun.kind,o.pose,o.place.prop))return;
-    seen[key(o)]=1;o.cat=cat;out.push(o);
-  };
-  // 名词关（练习）：同一个姿势，只换是谁
-  if(mode==='noun'){
-    NOUNS.filter(n=>n.w!==t.noun.w).forEach(n=>add({noun:n,pose:t.verb.pose,place:t.place},'noun'));
-    return out;
+/* ============================================================
+   关卡注册表：未来加关卡只需要加一条配置（场景选项 + 目标词表）
+   ============================================================ */
+const LEVELS={
+  level3:{
+    id:'level3',
+    name:'Level 3 · 晚安卧室',
+    subtitle:'Good Night',
+    sceneOptions:{dayNightSplit:true},
+    targets:[
+      {word:'night',  zh:'夜晚', type:'scene'},
+      {word:'moon',   zh:'月亮', type:'scene'},
+      {word:'star',   zh:'星星', type:'scene'},
+      {word:'bed',    zh:'床',   type:'scene'},
+      {word:'pillow', zh:'枕头', type:'scene'},
+      {word:'blanket',zh:'毛毯', type:'scene'},
+      {word:'lamp',   zh:'台灯', type:'scene'},
+      {word:'sleep',  zh:'睡觉', type:'verb',pose:'sleep', phrase:'sleep on bed', phraseZh:'在床上睡觉'},
+      {word:'hug',    zh:'拥抱', type:'verb',pose:'hug'},
+      {word:'kiss',   zh:'亲吻', type:'verb',pose:'kiss'}
+    ]
   }
-  // 差「做什么」：谁与哪里都不变
-  if(mode!=='place')VERBS.map(v=>v.pose).filter(p=>p!==t.verb.pose).forEach(p=>{
-    if(validCombo(t.noun.kind,p,t.place.prop))add({noun:t.noun,pose:p,place:t.place},'verb');
-  });
-  // 差「在哪里」：谁与做什么都不变
-  if(mode!=='action')PLACES.filter(p=>p.prop!==t.place.prop).forEach(p=>{
-    if(validCombo(t.noun.kind,t.verb.pose,p.prop))add({noun:t.noun,pose:t.verb.pose,place:p},'place');
-  });
-  // 差「谁」：动作与位置都不变
-  NOUNS.filter(n=>n.w!==t.noun.w).forEach(n=>{
-    if(validCombo(n.kind,t.verb.pose,t.place.prop))add({noun:n,pose:t.verb.pose,place:t.place},'noun');
-  });
-  return out;
+};
+/* Level 3 卧室热点（world 坐标，对准咖啡馆二楼切开卧室里画好的床/枕头/毯子/台灯）。
+   z 全部压在角色(z6)之下：点角色永远优先，点空白处的床/枕头/毯子/台灯才落到热点。 */
+const BEDROOM_HOTSPOTS=[
+  {id:'bed',    word:'bed',    zh:'床',   worldX:372,ay:169,w:88,h:40,z:4},
+  {id:'pillow', word:'pillow', zh:'枕头', worldX:348,ay:142,w:32,h:22,z:6},
+  {id:'blanket',word:'blanket',zh:'毛毯', worldX:384,ay:160,w:50,h:28,z:5},
+  {id:'lamp',   word:'lamp',   zh:'台灯', worldX:427,ay:159,w:26,h:50,z:5}
+];
+/* 房子热点：点击咖啡馆上层 → 运镜 zoom 进卧室（两种模式都有）。z 最低，绝不挡角色 */
+const HOUSE_HOTSPOT={id:'house',word:'house',zh:'房子',worldX:385,ay:178,w:152,h:98,z:3};
+
+/* ===== 自然搭配短语：sleep 在床上就说 sleep on bed ===== */
+function phraseFor(p){
+  if((p.pose==='sleep'||p.pose==='wake-up')&&p.stage==='bed')return p.pose==='sleep'?'sleep on bed':'wake up on bed';
+  if(p.pose==='hug'&&p.held&&p.held.def===BLANKET_HELD)return 'hug blanket';
+  return POSE_WORD[p.pose]||p.pose;
 }
-function specMatches(o,t,mode){
-  if(mode==='item')return !!(o.held&&o.held.def.w===t.item.w);
-  if(o.noun.w!==t.noun.w)return false;
-  if(mode==='noun')return true;
-  if(mode!=='action'&&o.place.prop!==t.place.prop)return false;
-  if(mode!=='place'&&o.pose!==t.verb.pose)return false;
-  return true;
+function phraseZhFor(p){
+  const v=VERBS.find(x=>x.pose===p.pose);
+  const base=(v&&v.zh)||p.pose;
+  if((p.pose==='sleep'||p.pose==='wake-up')&&p.stage==='bed')return '在床上'+base;
+  if(p.pose==='hug'&&p.held&&p.held.def===BLANKET_HELD)return '抱着毛毯';
+  return base;
 }
-function placementKey(o){return o.noun.w+'|'+o.pose+'|'+o.place.prop+(o.held?'|'+o.held.def.w:'');}
-function modeKey(o,mode){
-  if(mode==='item')return o.held?o.held.def.w:placementKey(o);
-  if(mode==='noun')return placementKey(o);
-  if(mode==='action')return o.noun.w+'|'+o.pose;
-  if(mode==='place')return o.noun.w+'|'+o.place.prop;
-  return placementKey(o);
+function itemEnLabel(p){return p.noun.w+' · '+phraseFor(p);}
+function itemZhLabel(p){return p.noun.zh+' · '+phraseZhFor(p);}
+
+/* ===== 生成一个角色（DOM + 宿主 + 标签 + 点击） ===== */
+function spawnPlacement(p,idx){
+  const vb=VERB_STAGE[p.pose];
+  if(vb&&vb.depth)p.depth={dir:vb.depth,phase:Math.random()};
+  const MOVE={walk:34,run:88,ride:70,swim:26,fly:44,roll:52};
+  if(MOVE[p.pose])p.mover={speed:MOVE[p.pose],phase:Math.random()*6.28,x0:null,range:p.pose==='run'?95:70};
+  assignSpots([p]);
+  const sp=p.spot,el=document.createElement('div');
+  el.className='item'+(p.mirror?' mirrored':'');
+  el.dataset.pose=p.pose;
+  el.dataset.wx=p.spot.worldX;el.dataset.layer=sp.layer;
+  el.style.left=(PlazaScene.worldXToScreenX(sp.worldX,sp.layer)-110).toFixed(1)+'px';
+  el.style.top=(sp.ay-184.5).toFixed(1)+'px';
+  el.style.zIndex=sp.z;
+  const label=itemEnLabel(p);
+  el.innerHTML=comboHTML()+`<div class="bubble">${label}</div>`+'<div class="hitbox"></div>';
+  const combo=el.querySelector('.combo');
+  combo.style.transform='scale('+sp.s.toFixed(3)+')';combo.style.transformOrigin='50% 90%';
+  const hb=el.querySelector('.hitbox');
+  const hbW=Math.round(124*sp.s),hbH=Math.round(160*sp.s);
+  hb.style.left=(110-hbW/2)+'px';hb.style.top=(184.5-hbH-6*sp.s)+'px';
+  hb.style.width=hbW+'px';hb.style.height=hbH+'px';
+  scene.appendChild(el);
+  const clip=variantOf(p.pose,p.stage);
+  p.el=el;p.host=makeHost(el.querySelector('.rigHost'),p.noun.kind,clip,'none',null,p.held||null);
+  p.host.world=true;p.host.indoor=!!sp.indoor;p.host.blend=blendFor(p);
+  p.host.stripExtra=p.stripExtra||null;
+  p.host.label={el:el.querySelector('.bubble'),item:el,sc:sp.s,w:0};
+  game.items.push(p);
+  el.addEventListener('click',()=>onItemClick(p));
+  return p;
 }
 const UPPER_BLEND_POSES={eat:1,drink:1,sing:1,listen:1,look:1,watch:1,cut:1,draw:1};
 function blendFor(p){
-  if(!window.BlendEngine||!UPPER_BLEND_POSES[p.pose]||p.pose==='hold')return null;
-  const seated=p.place.prop==='on_bench'||p.place.prop==='on_stool';
+  if(!window.BlendEngine||!UPPER_BLEND_POSES[p.pose])return null;
+  if(['eat','drink'].indexOf(p.pose)>=0)return null;   // eat/drink 用本地坐/站变体，不走 blend
+  const st=STAGES[p.stage]||{};
+  const seated=st.kind==='seat';
   let lowerBase='none';
   if(seated)lowerBase='sit';
-  else if(p.place.prop==='in_the_house'&&(p.pose==='watch'||p.pose==='listen')&&Math.random()<.6)lowerBase='sit';
   else if(Math.random()<.38)lowerBase='walk';
   const upper=BlendEngine.loopVariantOf(p.pose)||p.pose;
   const lower=lowerBase==='none'?'none':(BlendEngine.loopVariantOf(lowerBase)||lowerBase);
   return {upper,lower,upperBase:p.pose,lowerBase,seated};
 }
-function renderRoundItems(placements,mode){
-  assignSpots(placements);
-  shuffle(placements).forEach((p,idx)=>{
-    const sp=p.spot,el=document.createElement('div');
-    el.className='item';
-    el.dataset.idx=idx;el.dataset.pose=p.pose;el.dataset.layer=sp.layer;el.dataset.worldX=sp.worldX.toFixed(1);
-    el.style.left=(PlazaScene.worldXToScreenX(sp.worldX,sp.layer)-110).toFixed(1)+'px';
-    el.style.top=(sp.ay-184.5).toFixed(1)+'px';
-    el.style.zIndex=sp.z;
-    if(p.target)el.dataset.target='1';
-    let label;
-    if(mode==='item')label=p.held.def.w;
-    else label=p.noun.w+(mode==='noun'||mode==='place'?'':' · '+POSE_WORD[p.pose])+(mode==='noun'||mode==='action'?'':' · '+p.place.w);
-    el.innerHTML=comboHTML('none')+`<div class="bubble">${label}</div>`;
-    const combo=el.querySelector('.combo');
-    combo.style.transform='scale('+sp.s.toFixed(3)+')';combo.style.transformOrigin='50% 90%';
-    scene.appendChild(el);
-    const clip=mode==='item'?'hold':variantOf(p.pose,'none');
-    p.el=el;p.host=makeHost(el.querySelector('.rigHost'),p.noun.kind,clip,'none',null,p.held||null);
-    p.host.world=true;p.host.indoor=!!sp.indoor;p.host.blend=blendFor(p);
-    p.host.label={el:el.querySelector('.bubble'),item:el,sc:sp.s,w:0};
-    game.items.push(p);
-    el.addEventListener('click',()=>onShoot(p));
-  });
-  game.targetItem=placements.find(p=>p.target);
-}
-function buildScene(count){
-  if(modeOf()==='item')return buildItemScene(count);
+function clearSceneItems(){
   document.querySelectorAll('#scene .item').forEach(e=>e.remove());
-  game.items=[];
-  const t=game.target,mode=modeOf(),placements=[];
-  const target={noun:t.noun,pose:t.verb.pose,place:t.place,target:true};
-  placements.push(target);
-  const used={};used[modeKey(target,mode)]=1;
-  const addOne=raw=>{
-    const o={noun:raw.noun,pose:raw.pose,place:normalizePlaceFor(raw.pose,raw.place)};
-    const k=modeKey(o,mode);
-    if(used[k]||specMatches(o,t,mode)||!validCombo(o.noun.kind,o.pose,o.place.prop))return false;
-    used[k]=1;placements.push(o);return true;
-  };
-  /* 先放 3~5 个“只差一项”的近干扰，再用大量随机合法组合拉开名词、动作、地标和图层多样性。 */
-  const close=shuffle(diffVariants(t,mode).filter(o=>!specMatches(o,t,mode)));
-  const closeNeed=Math.min(close.length,mode==='noun'?4:5);
-  for(let i=0;i<closeNeed;i++)addOne(close[i]);
-  const pool=shuffle(COMBOS.slice());
-  const layerOfPlace=prop=>(((PlazaScene.LANDMARKS||{})[prop]||[])[0]||{}).layer;
-  const represented=()=>new Set(placements.map(o=>layerOfPlace(o.place.prop)));
-  for(const layer of ['back','mid','front']){
-    if(placements.length>=count)break;
-    if(represented().has(layer))continue;
-    const c=pool.find(c=>{const o={noun:c.noun,pose:c.verb.pose,place:c.place};return layerOfPlace(c.place.prop)===layer&&!used[modeKey(o,mode)]&&!specMatches(o,t,mode);});
-    if(c)addOne({noun:c.noun,pose:c.verb.pose,place:c.place});
-  }
-  let pass=0;
-  while(placements.length<count&&pass<3){
-    for(const c of pool){
-      if(placements.length>=count)break;
-      addOne({noun:c.noun,pose:c.verb.pose,place:c.place});
-    }
-    pass++;
-  }
-  placements.length=Math.min(placements.length,count);
-  renderRoundItems(placements,mode);
+  game.items=[];game.targetItem=null;
+  resetSpotTaken();
+}
+/* 按场上的 look / listen 角色驱动树上栖息鸟的状态 */
+function updatePerchBird(){
+  if(!window.PlazaScene||!PlazaScene.setActorState)return;
+  const has=pose=>game.items.some(p=>p.pose===pose);
+  PlazaScene.setActorState('perchBird',has('listen')?'sing':(has('look')?'look':'perch'));
+}
+/* open/close/start/stop 角色联动场景演员 */
+function driveSceneActors(){
+  if(!window.PlazaScene||!PlazaScene.setActorState)return;
+  if(game.items.some(p=>p.pose==='open'))PlazaScene.setActorState('door','open');
+  else if(game.items.some(p=>p.pose==='close'))PlazaScene.setActorState('door','closed');
 }
 
-/* item 题：12~16 个角色横跨三层，动物和手持物尽量多样；目标物品只出现一次。 */
-function buildItemScene(count){
-  document.querySelectorAll('#scene .item').forEach(e=>e.remove());
-  game.items=[];
-  const t=game.target,placements=[];
-  const useAlt=Math.random()<0.3;
-  const colorsFor=(d,i)=>(useAlt&&i===0&&d.alt)?d.alt:d.main;
-  placements.push({noun:rand(NOUNS.filter(n=>n.kind!=='bird')),pose:'hold',place:t.place,
-    held:{def:t.item,colors:t.item.main},target:true});
-  const itemPool=shuffle(HELD.filter(h=>h.w!==t.item.w));
-  const animalPool=NOUNS.filter(n=>n.kind!=='bird');
-  for(let i=0;placements.length<count;i++){
-    const d=itemPool[i%itemPool.length];
-    placements.push({noun:rand(animalPool),pose:'hold',place:rand(PLACES),
-      held:{def:d,colors:colorsFor(d,i)},target:false});
+/* ============================================================
+   练习模式：自由探索，点点学单词；没有题面、没有答错
+   ============================================================ */
+/* 暂时禁用 wash/roll；swim 只有池塘舞台而池塘是纯装饰禁入区，一并禁用 */
+const ACTIVE_VERBS=VERBS.filter(v=>!['wash','roll','swim'].includes(v.pose));
+
+function buildPracticeScene(){
+  clearSceneItems();
+  /* 先选好对坐桌并划掉凳位，再 spawn 其他角色——保证没人抢这张桌的凳子 */
+  const tablePairs=[[848,911],[156,213]];
+  const tp=rand(tablePairs);
+  const stoolLm=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS.on_stool)||[];
+  spotTaken.occ['on_stool']=spotTaken.occ['on_stool']||{};
+  stoolLm.forEach((s2,k2)=>{if(tp.indexOf(s2.worldX)>=0)spotTaken.occ['on_stool'][k2]=true;});
+  const verbPool=shuffle(ACTIVE_VERBS.slice());
+  const nouns=shuffle(NOUNS.slice());
+  /* 一对同桌对坐：树下咖啡桌两条圆凳，一个镜像，桌沿压腿 */
+  const pairNounA=rand(NOUNS),pairNounB=rand(NOUNS.filter(n=>n!==pairNounA));
+  const vA=rand(['eat','drink','sit']);
+  const a={noun:pairNounA,pose:vA,stage:'stool',_fixed:{layer:'back',worldX:tp[0],ay:344}};
+  const b={noun:pairNounB,pose:vA,stage:'stool',mirror:true,_fixed:{layer:'back',worldX:tp[1],ay:344}};
+  [a,b].forEach(p=>{
+    const cfg=layerCfg('back');
+    p.spot={layer:'back',worldX:p._fixed.worldX,ax:p._fixed.worldX,ay:344,s:cfg.scale,z:cfg.z,indoor:false};
+    p.worldX=p._fixed.worldX;
+    spawnPlacement(p,99);
+  });
+  /* 严格防叠：spawn 后若与任何已放置角色（含钉死舞台）视觉重叠，丢弃这个动词换下一个 */
+  let placed=0;
+  for(const v of verbPool){
+    if(placed>=13)break;
+    const noun=nouns[placed%nouns.length];
+    const p={noun:noun,pose:v.pose,stage:stageFor(v.pose)};
+    spawnPlacement(p,placed);
+    const clash=game.items.some(q=>q!==p&&q.spot&&p.spot&&spotConflict(p.spot,q.spot));
+    if(clash){
+      if(p.el&&p.el.parentNode)p.el.parentNode.removeChild(p.el);
+      if(p.host&&p.host.el&&p.host.el.parentNode)p.host.el.parentNode.removeChild(p.host.el);
+      game.items=game.items.filter(q=>q!==p);
+      if(p.host&&game.hosts)game.hosts=game.hosts.filter(h=>h!==p.host);
+      continue;
+    }
+    placed++;
   }
-  renderRoundItems(placements,'item');
+  updatePerchBird();
+  driveSceneActors();
 }
+function showLearn(en,zh){
+  $('#lcWord').textContent=en;
+  $('#lcZh').textContent=zh;
+  speak(en);
+}
+function onItemClick(p){
+  if(performance.now()-lastDragEnd<260)return;
+  if(game.gameMode==='practice'){
+    clearFocus();
+    p.el.classList.add('focused');
+    showBubble(p.el,true);
+    showLearn(itemEnLabel(p),itemZhLabel(p));
+    SFX.focus();
+    /* 场景联动彩蛋：点 open/close 的角色门会开合，点 start 公交驶离 */
+    if(p.pose==='open')PlazaScene.setActorState('door','open');
+    if(p.pose==='close')PlazaScene.setActorState('door','closed');
+    if(p.pose==='start')PlazaScene.driveBus();
+    setTimeout(()=>{if(p.el)p.el.classList.remove('focused');showBubble(p.el,false);},2100);
+    return;
+  }
+  onShoot(p);
+}
+
+/* ============================================================
+   关卡模式：听词找目标（角色/动作 + 场景物热点）
+   ============================================================ */
+function setupLevelScene(level){
+  clearSceneItems();
+  PlazaScene.clearHotspots();
+  PlazaScene.setSceneOptions(level.sceneOptions||{});
+  if(level.id==='level3'){
+    /* 卧室三人组：sleep 在床上（sleep on bed）、hug 抱毛毯、kiss 抱小熊 */
+    const cast=[
+      {noun:NOUNS.find(n=>n.w==='bear'),  pose:'sleep',stage:'bed', levelVerb:true},
+      {noun:NOUNS.find(n=>n.w==='rabbit'),pose:'hug',  stage:'tree', levelVerb:true},
+      {noun:NOUNS.find(n=>n.w==='cat'),   pose:'kiss', stage:'bench', levelVerb:true}
+    ];
+    /* 卧室里只有 bear 一只（sleep on bed）；hug/kiss 放到户外树下/长椅 */
+    const lm=(PlazaScene.LANDMARKS&&PlazaScene.LANDMARKS.in_bedroom)||[];
+    const a=lm[0];
+    if(a){
+      const cfg=layerCfg('back');
+      cast[0].spot={layer:'back',worldX:a.worldX,ax:a.worldX,ay:a.ay,s:cfg.scale*(a.scaleK||1),z:cfg.z,indoor:true};
+      cast[0].worldX=a.worldX;
+    }
+    cast.forEach((p,i)=>spawnPlacement(p,i));
+    /* 广场上五六个陪衬角色（不用关卡动词，保证关卡动词唯一） */
+    const fillerVerbs=shuffle(ACTIVE_VERBS.filter(v=>['sleep','hug','kiss'].indexOf(v.pose)<0)).slice(0,6);
+    const nouns=shuffle(NOUNS.slice());
+    fillerVerbs.forEach((v,i)=>{
+      spawnPlacement({noun:nouns[i%nouns.length],pose:v.pose,stage:stageFor(v.pose)},20+i);
+    });
+    /* 卧室热点 + 房子 zoom 热点 */
+    BEDROOM_HOTSPOTS.forEach(h=>PlazaScene.addHotspot(h));
+    PlazaScene.addHotspot(HOUSE_HOTSPOT);
+  }
+  updatePerchBird();
+}
+function setupPracticeHotspots(){
+  PlazaScene.clearHotspots();
+  /* 练习模式也可以 zoom 进卧室点床/枕头/毯子/台灯学单词 */
+  BEDROOM_HOTSPOTS.forEach(h=>PlazaScene.addHotspot(h));
+  PlazaScene.addHotspot(HOUSE_HOTSPOT);
+}
+/* 热点点击总入口：练习模式学单词；关卡模式判定 */
+function onHotspot(id,a){
+  if(performance.now()-lastDragEnd<260)return;
+  if(id==='house'){
+    zoomIntoBedroom();
+    return;
+  }
+  if(id==='door'||id==='start')return;   // 门/按钮的联动已经在演员自己的 onClick 里做了
+  if(game.gameMode==='practice'){
+    const words={moon:['moon','月亮'],star:['star','星星'],night:['night','夜晚'],
+      bed:['bed','床'],pillow:['pillow','枕头'],blanket:['blanket','毛毯'],lamp:['lamp','台灯']};
+    const w=words[id]||[id,id];
+    showLearn(w[0],w[1]);
+    SFX.focus();
+    return;
+  }
+  /* 关卡模式：场景物判定 */
+  if(game.state!=='playing')return;
+  const t=game.target;
+  if(t&&t.type==='scene'&&t.word===id){
+    hotspotSuccess(id);
+  }else{
+    hotspotWrong(id);
+  }
+}
+function zoomIntoBedroom(){
+  if(PlazaScene.isZoomed())return;
+  PlazaScene.zoomToBedroom();
+  SFX.focus();
+  setTimeout(()=>{if(PlazaScene.isZoomed())$('#backToPlaza').classList.remove('hidden');},1550);
+}
+function zoomOutToPlaza(){
+  PlazaScene.zoomReset();
+  $('#backToPlaza').classList.add('hidden');
+}
+$('#backToPlaza').addEventListener('click',e=>{e.stopPropagation();SFX.btn();zoomOutToPlaza();});
+
+/* ===== 关卡出题 ===== */
+function levelTarget(){
+  return game.roundOrder[game.round%game.roundOrder.length];
+}
+function clueEn(t){
+  if(t.type==='scene')return t.word;
+  return t.phrase||t.word;
+}
+function clueZh(t){
+  if(t.type==='scene')return t.zh;
+  return t.phraseZh||t.zh;
+}
+function renderRefLevel(t){
+  $('#wNoun').textContent=t.word;$('#zNoun').textContent=t.zh;
+  const isVerb=t.type==='verb';
+  $('#colAct').style.display=isVerb?'flex':'none';
+  $('#sep1').style.display='none';
+  if(isVerb){
+    const v=VERBS.find(x=>x.pose===t.pose);
+    /* 有自然搭配短语时第二列显示短语（hug → hug blanket），否则藏掉避免重复 */
+    if(t.phrase&&t.phrase!==t.word){
+      $('#wAct').textContent=t.phrase;
+      $('#zAct').textContent=t.phraseZh||t.zh;
+    }else{
+      $('#colAct').style.display='none';
+    }
+  }
+  $('#poseIcon').innerHTML='';
+  if(isVerb){
+    const box=$('#poseIcon');
+    box.innerHTML=`<svg width="76" height="76" viewBox="0 0 76 76" style="overflow:visible"><g class="rigHost"></g></svg>`;
+    makeHost(box.querySelector('.rigHost'),'hero',variantOf(t.pose,'grass'),'none',{W:76,H:76});
+  }else{
+    $('#poseIcon').innerHTML=sceneIconSvg(t.word);
+  }
+}
+/* 场景物参考图：剪纸风 inline SVG 小图标 */
+function sceneIconSvg(word){
+  const INK2='#3b2b25',RIM2='#fff8eb';
+  const P=(d,f,sw)=>'<path d="'+d+'" fill="'+f+'" stroke="'+RIM2+'" stroke-width="'+((sw||3)+1.6)+'" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+INK2+'" stroke-width="'+(sw||3)+'" stroke-linejoin="round"/>';
+  const RR=(x,y,w,h,rx,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+f+'" stroke="'+RIM2+'" stroke-width="4"/><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="none" stroke="'+INK2+'" stroke-width="2.2"/>';
+  let inner='';
+  if(word==='bed'){
+    inner=RR(8,32,60,26,9,'#9ec4b6')+RR(12,22,20,14,6,'#fff8eb')+RR(30,34,36,20,6,'#ff9ab8')+RR(8,56,64,8,3,'#8a583b');
+  }else if(word==='pillow'){
+    inner=RR(14,22,48,32,14,'#fff8eb')+'<path d="M20 30Q38 24 56 30M20 44Q38 50 56 44" fill="none" stroke="#d8cbb2" stroke-width="2.4" stroke-linecap="round"/>';
+  }else if(word==='blanket'){
+    inner=RR(12,20,52,38,8,'#ff9ab8')+'<path d="M18 30H58M18 40H58M18 50H58" stroke="#d97c9b" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+RR(12,20,52,12,8,'#ffc2d6');
+  }else if(word==='lamp'){
+    inner=P('M28 14H48L54 34H22Z','#fff3ad',2.6)+RR(35,34,6,20,2,'#8a583b')+'<ellipse cx="38" cy="58" rx="14" ry="5" fill="#7a4b31" stroke="'+RIM2+'" stroke-width="3"/><ellipse cx="38" cy="58" rx="14" ry="5" fill="none" stroke="'+INK2+'" stroke-width="1.8"/>'+'<circle cx="38" cy="24" r="17" fill="rgba(255,240,170,.3)"/>';
+  }else if(word==='moon'){
+    inner='<circle cx="38" cy="36" r="24" fill="rgba(255,240,180,.35)"/>'+P('M44 12Q24 20 24 38Q24 56 44 62Q30 52 30 37Q30 22 44 12Z','#fdf3c8',2.6);
+  }else if(word==='star'){
+    inner=P('M38 10L44 30L64 30L48 43L54 63L38 51L22 63L28 43L12 30L32 30Z','#ffe047',2.6);
+  }else if(word==='night'){
+    inner='<rect x="8" y="8" width="60" height="56" rx="12" fill="#16254e" stroke="'+RIM2+'" stroke-width="4"/><rect x="8" y="8" width="60" height="56" rx="12" fill="none" stroke="'+INK2+'" stroke-width="2.2"/>'+P('M48 18Q34 24 34 38Q34 50 48 56Q40 48 40 37Q40 26 48 18Z','#fdf3c8',2)+P('M22 16L24 22L30 22L25 26L27 32L22 28L17 32L19 26L14 22L20 22Z','#ffe047',1.6)+P('M54 40L55 44L59 44L56 46L57 50L54 48L51 50L52 46L49 44L53 44Z','#ffe047',1.4);
+  }else{
+    inner='<circle cx="38" cy="38" r="24" fill="#ffd98a" stroke="'+INK2+'" stroke-width="2.5"/>';
+  }
+  return '<svg width="76" height="76" viewBox="0 0 76 76">'+inner+'</svg>';
+}
+function renderInstructionLevel(t){
+  if(t.type==='scene'){
+    $('#instruction').innerHTML='找到 <b>'+t.zh+'（'+t.word+'）</b>，它藏在场景里，拍下它！'+(['bed','pillow','blanket','lamp'].indexOf(t.word)>=0?'<br><small>💡 点房子 zoom 进卧室找找看</small>':'');
+  }else{
+    $('#instruction').innerHTML='找到正在 <b>'+clueZh(t)+'（'+clueEn(t)+'）</b> 的角色，拍下它！';
+  }
+}
+function askLevel(){
+  game.attempts=0;game.hinted=false;
+  const t=game.target;
+  renderRefLevel(t);renderInstructionLevel(t);
+  scene.classList.remove('nounStage');
+  game.state='playing';
+  speakSeq([clueEn(t)]);
+  SFX.focus();
+}
+function startLevel(levelId){
+  const level=LEVELS[levelId];
+  if(!level)return;
+  game.session++;
+  game.level=level;
+  game.round=0;game.stageScore=0;game.total=0;game.perfect=0;
+  game.wrongs=[];game.recent=[];game.attempts=0;game.hinted=false;
+  game.roundOrder=shuffle(level.targets.slice());
+  initAudio();BGM_ACTIVE=BGM_LEVEL;startBGM();duckBGM(false);
+  $('#menu').classList.add('hidden');$('#result').classList.add('hidden');
+  zoomOutToPlaza();
+  setupLevelScene(level);
+  updateProgress();
+  toast('🌙 '+level.name,'good',1800);
+  game.target=levelTarget();
+  askLevel();
+}
+function startPractice(){
+  game.session++;
+  game.level=null;
+  game.round=0;game.stageScore=0;game.total=0;game.perfect=0;
+  game.wrongs=[];game.recent=[];
+  initAudio();BGM_ACTIVE=BGM;startBGM();duckBGM(false);
+  $('#menu').classList.add('hidden');$('#result').classList.add('hidden');
+  zoomOutToPlaza();
+  PlazaScene.setSceneOptions({dayNightSplit:false});
+  buildPracticeScene();
+  setupPracticeHotspots();
+  game.state='explore';
+  updateProgress();
+  showLearn('I Spy','到处点一点，学单词');
+}
+function nextLevelRound(){
+  if(game.round+1>=game.roundOrder.length)return settle();
+  game.round++;
+  updateProgress();
+  game.target=levelTarget();
+  askLevel();
+}
+
+/* ===== 进度 ===== */
+function updateProgress(){
+  if(game.gameMode==='practice'){
+    $('#levelInfo').innerHTML='练习模式 · 自由探索<small>点角色 / 场景物学单词，🏠 点房子进卧室</small>';
+    $('#levelProgress .lab').textContent='自由练习';
+    $('#dots').innerHTML='';
+    $('#shuffleBtn').classList.remove('hidden');
+    $('#refCard').style.display='none';
+    $('#learnCard').classList.remove('hidden');
+    $('#instruction').innerHTML='';
+    $('#hintBtn').style.display='none';
+    return;
+  }
+  const total=game.roundOrder.length||10;
+  $('#levelInfo').innerHTML=(game.level?game.level.name:'关卡模式')+' · 第 '+(game.round+1)+' / '+total+' 张<small>已拍对 '+game.stageScore+' 张</small>';
+  $('#levelProgress .lab').textContent='拍摄进度';
+  $('#dots').innerHTML=Array.from({length:total},(_,i)=>'<div class="pdot '+(i<=game.round?'done':'')+'"></div>').join('');
+  $('#shuffleBtn').classList.add('hidden');
+  $('#refCard').style.display='flex';
+  $('#learnCard').classList.add('hidden');
+  $('#hintBtn').style.display='';
+}
+function showBanner(n,cb){if(cb)cb();}
 
 /* ---- 反馈 ---- */
 function toast(text,type,ms){toastEl.textContent=text;toastEl.className='show'+(type?' '+type:'');clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.className='',ms||1700);}
@@ -1090,205 +1404,138 @@ function clearFocus(){
     e.classList.remove('focused','hint','shake','pop');
     showBubble(e,false);
   });
-}
-
-/* ---- 参考卡与题面 ---- */
-function renderRef(t,mode){
-  if(mode==='item'){
-    $('#wNoun').textContent=t.item.w;$('#zNoun').textContent=t.item.zh;
-    $('#colPlace').style.display='none';$('#colAct').style.display='none';
-    $('#sep1').style.display='none';$('#sep2').style.display='none';
-    $('#poseIcon').innerHTML=`<svg width="80" height="80" viewBox="380 318 200 200" style="overflow:visible">${heldArt(t.item,t.item.main)}</svg>`;
-    return;
+  if(window.PlazaScene&&PlazaScene.highlightHotspot){
+    PlazaScene.hotspotActors().forEach(a=>PlazaScene.highlightHotspot(a.el.dataset.hs,false));
   }
-  $('#wNoun').textContent=t.noun.w;$('#zNoun').textContent=t.noun.zh;
-  const noMod=mode==='action'||mode==='noun';
-  $('#colPlace').style.display=noMod?'none':'flex';
-  $('#sep1').style.display=noMod?'none':'block';
-  $('#sep2').style.display=mode==='full'?'block':'none';
-  $('#colAct').style.display=(mode==='place'||mode==='noun')?'none':'flex';
-  $('#wAct').textContent=t.verb.w;$('#zAct').textContent=t.verb.zh;
-  if(mode!=='action'){$('#wPlace').textContent=t.place.w;$('#zPlace').textContent=t.place.zh;}
-  previewHost($('#poseIcon'),t,mode,80,80);
-}
-function renderInstruction(t,mode){
-  if(mode==='item'){$('#instruction').innerHTML='找到 <b>'+t.item.w+'（'+t.item.zh+'）</b>，谁手里拿着它？拍下它！';return;}
-  let ins='找到 <b>'+t.noun.zh+'（'+t.noun.w+'）</b>';
-  if(mode==='noun'){$('#instruction').innerHTML=ins+'，就在画面里，拍下它！';return;}
-  if(mode!=='action')ins+=' 在 <b>'+t.place.w+'（'+t.place.zh+'）</b>';
-  if(mode!=='place')ins+='，正在 <b>'+t.verb.zh+'（'+t.verb.w+'）</b>';
-  $('#instruction').innerHTML=ins+'，就在画面里，拍下它！';
 }
 
-/* ===== 进度与幕间 ===== */
-function updateProgress(){
-  if(game.gameMode==='free'){
-    $('#levelInfo').innerHTML='自由模式 · 第 '+(game.round+1)+' 张<small>已拍对 '+game.stageScore+' 张</small>';
-    $('#levelProgress .lab').textContent='连续练习';
-    $('#dots').innerHTML='';
-    return;
-  }
-  $('#levelInfo').innerHTML='挑战模式 · 第 '+(game.round+1)+' / '+ROUND_PLAN.length+' 张<small>已拍对 '+game.stageScore+' 张</small>';
-  $('#levelProgress .lab').textContent='拍摄进度';
-  $('#dots').innerHTML=Array.from({length:ROUND_PLAN.length},(_,i)=>'<div class="pdot '+(i<=game.round?'done':'')+'"></div>').join('');
+/* ===== 关卡判定 ===== */
+function targetChar(){
+  const t=game.target;
+  if(!t||t.type!=='verb')return null;
+  return game.items.find(p=>p.levelVerb&&p.pose===t.pose)||null;
 }
-/* 分站幕间横幅已取消；DOM 保留，函数留成安全空实现（不会被调用） */
-function showBanner(n,cb){if(cb)cb();}
-
-/* ===== 出题 ===== */
-function makeTarget(c){
-  game.recent.push(c.noun.w+'|'+c.verb.w+'|'+c.place.prop);
-  if(game.recent.length>10)game.recent.shift();
-  return {noun:c.noun,verb:c.verb,place:normalizePlaceFor(c.verb.pose,c.place)};
-}
-/* 抽题时保证“只差一项”的干扰项够用：frog swim 只有 water 一个合法位置，
-   放在找位置那站就会凑不满，所以先把候选按可用干扰项数筛一遍。 */
-/* item 题的答案：一件物品 + 同一种非鸟类动物；最近出过的物品不重复。 */
-function makeItemTarget(){
-  const kinds=NOUNS.filter(n=>n.kind!=='bird');
-  let pool=HELD.filter(h=>game.recent.indexOf('item|'+h.w)<0);
-  if(!pool.length)pool=HELD;
-  const item=rand(pool),noun=rand(kinds);
-  game.recent.push('item|'+item.w);if(game.recent.length>10)game.recent.shift();
-  return {noun:noun,verb:VERBS.find(v=>v.pose==='stand'),place:PLACES.find(p=>p.prop==='on_grass'),item:item};
-}
-function pickTarget(){
-  const mode=modeOf();
-  if(mode==='item')return makeItemTarget();
-  const placeCount=pose=>PLACES.filter(p=>(PLACE_VERBS[p.prop]||[]).indexOf(pose)>=0).length;
-  let pool=COMBOS.filter(c=>validCombo(c.noun.kind,c.verb.pose,c.place.prop));
-  if(mode==='action')pool=pool.filter(c=>['fly','swim'].indexOf(c.verb.pose)<0);
-  /* 找位置：只出"该动作在 ≥3 个地点都合法"的题，否则凑不满只差地点的干扰项 */
-  if(mode==='place')pool=pool.filter(c=>placeCount(c.verb.pose)>=3);
-  /* 任何题型都要求同屏能凑满 5 个"恰好差一项"的候选；凑不满的题直接不出，
-     绝不靠"差两项"的补位把题变简单。 */
-  pool=pool.filter(c=>diffVariants({noun:c.noun,verb:c.verb,place:c.place},mode).length>=4);
-  const fresh=pool.filter(c=>game.recent.indexOf(c.noun.w+'|'+c.verb.w+'|'+c.place.prop)<0);
-  if(fresh.length)pool=fresh;
-  return makeTarget(rand(pool));
-}
-
-/* ===== 一张接一张：出题 → 立刻读词 → 马上开找（没有遮罩、没有停留） ===== */
-function ask(){
-  game.attempts=0;game.hinted=false;
-  const t=game.target,mode=modeOf();
-  renderRef(t,mode);renderInstruction(t,mode);
-  /* 认角色那张考"听到 bear → 认出 bear 这个词"，所以那张五个词标签常显 */
-  scene.classList.toggle('nounStage',mode==='noun'||mode==='item');
-  buildScene(roundCount());
-  game.state='playing';
-  speakSeq([clueEn(t,mode)]);   // 题目阶段必须听到词：这是"先听再找"的教学前提
-  SFX.focus();
-}
-
-/* ===== 开局 / 下一张 ===== */
-/* 结算/回菜单时清场：否则鼠标停在最后拍的角色上，item 会带着词标签浮在卡片之上；
-   顺便把上一局的残留清干净。hostList 每帧会自己剔除已断开的宿主，不用手清。 */
-function clearSceneItems(){
-  document.querySelectorAll('#scene .item').forEach(e=>e.remove());
-  game.items=[];game.targetItem=null;
-}
-function startGame(){
-  game.session++;
-  game.round=0;game.stageScore=0;game.total=0;game.perfect=0;
-  game.wrongs=[];game.recent=[];game.attempts=0;game.hinted=false;
-  initAudio();startBGM();duckBGM(false);
-  $('#menu').classList.add('hidden');$('#result').classList.add('hidden');
-  /* 参考卡先清空静态占位（bear / on the chair / sleep），等 renderRef() 按当前题重新填。 */
-  ['#wNoun','#zNoun','#wPlace','#zPlace','#wAct','#zAct','#instruction'].forEach(sel=>{
-    const el=$(sel);if(el)el.textContent='';
-  });
-  ['#colPlace','#colAct','#sep1','#sep2'].forEach(sel=>{const el=$(sel);if(el)el.style.display='none';});
-  $('#poseIcon').innerHTML='';
-  updateProgress();
-  game.target=pickTarget();ask();
-}
-function nextRound(){
-  if(game.gameMode!=='free'&&game.round+1>=ROUND_PLAN.length)return settle();
-  game.round++;
-  updateProgress();
-  game.target=pickTarget();
-  ask();
-}
-
-/* ===== 判定 ===== */
 function matches(item){
-  const t=game.target,mode=modeOf();
-  if(mode==='item')return !!(item.held&&item.held.def.w===t.item.w);
-  if(item.noun.w!==t.noun.w)return false;
-  if(mode==='noun')return true;
-  if(mode!=='action'&&item.place.prop!==t.place.prop)return false;
-  if(mode!=='place'&&item.pose!==t.verb.pose)return false;
-  return true;
+  const t=game.target;
+  if(!t||t.type!=='verb')return false;
+  return item.pose===t.pose&&!!item.levelVerb;
 }
 function onShoot(item){
-  if(performance.now()-lastDragEnd<260)return;   // 拖动旋转后的 click 不是拍照
   if(game.state!=='playing')return;
   if(matches(item))success();else wrong(item);
 }
-
 function success(){
   const session=game.session;
   game.state='feedback';doFlash();SFX.shutter();SFX.correct();
-  const mode=modeOf(),t=game.target;
-  audience('cheer');stars();game.targetItem.el.classList.add('pop','focused');
-  /* 只记两件事：一共拍对几张、"一次就拍对"几张（拍错再拍到的不算） */
+  const t=game.target;
+  audience('cheer');stars();
+  const it=targetChar();
+  if(it&&it.el)it.el.classList.add('pop','focused');
   game.stageScore++;game.total++;
   if(game.attempts===0)game.perfect++;
   updateProgress();
-  const said=clueEn(t,mode);
+  const said=clueEn(t);
   toast('📸 咔嚓！','good',900);
   setTimeout(()=>{if(game.session!==session)return;SFX.cheer();toast('🔊 '+said,'',1350);speakSeq([said,'Nice shot!']);},240);
   setTimeout(()=>{if(game.session!==session)return;cutCover.classList.remove('go');void cutCover.offsetWidth;cutCover.classList.add('go');SFX.shutter();},2550);
-  setTimeout(()=>{if(game.session!==session)return;clearFocus();nextRound();},2870);
+  setTimeout(()=>{if(game.session!==session)return;clearFocus();nextLevelRound();},2870);
 }
-
-/* 拍错的教学三段式：错在哪 → 正确是什么 → 下一步（不扣命、不换题、不重建场景） */
-function diffHint(item,t,mode){
-  if(mode==='item')return item.held?('That is '+item.held.def.w+' · 那是'+item.held.def.zh):'Not this one · 再看看';
-  if(item.noun.w!==t.noun.w)return 'That is '+item.noun.w+' · 那是'+item.noun.zh;
-  if(mode!=='place'&&item.pose!==t.verb.pose){
+function hotspotSuccess(id){
+  const session=game.session;
+  game.state='feedback';doFlash();SFX.shutter();SFX.correct();
+  const t=game.target;
+  audience('cheer');stars();
+  PlazaScene.highlightHotspot(id,true);
+  game.stageScore++;game.total++;
+  if(game.attempts===0)game.perfect++;
+  updateProgress();
+  const said=clueEn(t);
+  toast('📸 咔嚓！','good',900);
+  setTimeout(()=>{if(game.session!==session)return;SFX.cheer();toast('🔊 '+said,'',1350);speakSeq([said,'Nice shot!']);},240);
+  setTimeout(()=>{if(game.session!==session)return;cutCover.classList.remove('go');void cutCover.offsetWidth;cutCover.classList.add('go');SFX.shutter();},2550);
+  setTimeout(()=>{if(game.session!==session)return;clearFocus();nextLevelRound();},2870);
+}
+function hotspotWrong(id){
+  if(game.state!=='playing')return;
+  game.attempts++;
+  SFX.shutter();setTimeout(()=>{SFX.wrong();audience('sigh');},150);
+  const t=game.target;
+  toast('❌ That is '+id+' · 那是别的，再找找','bad',1500);
+  speak('That is '+id);
+  setTimeout(()=>{
+    if(game.state==='playing'&&t)toast('✅ '+clueZh(t)+' · '+clueEn(t),'',1600);
+  },1300);
+}
+function diffHint(item,t){
+  if(item.noun.w&&item.pose){
     const v=VERBS.find(x=>x.pose===item.pose);
-    return 'He is '+(PROG[item.pose]||item.pose)+' · 它在'+((v&&v.zh)||item.pose);
+    return 'That is '+item.noun.w+' '+(PROG[item.pose]||item.pose)+' · 那是'+item.noun.zh+'在'+((v&&v.zh)||'');
   }
-  if(mode!=='action'&&item.place.prop!==t.place.prop)return 'He is '+item.place.w+' · 它在'+item.place.zh.replace(/^在/,'');
   return 'Not this one · 再看看';
 }
+const PROG={'wake-up':'waking up',look:'looking',see:'seeing',watch:'watching',listen:'listening',sing:'singing',play:'playing',draw:'drawing',eat:'eating',drink:'drinking',sleep:'sleeping',wash:'washing',sit:'sitting',stand:'standing',walk:'walking',run:'running',jump:'jumping',fly:'flying',go:'going',come:'coming',stop:'stopping',find:'finding',give:'giving',help:'helping',clean:'cleaning',cut:'cutting',dig:'digging',ride:'riding',thank:'thanking',kick:'kicking',welcome:'welcoming',open:'opening',close:'closing',roll:'rolling',hug:'hugging',kiss:'kissing',swim:'swimming',lose:'losing',start:'starting',wake:'waking up'};
 function wrong(item){
   if(game.state!=='playing')return;
   const session=game.session;
   game.state='feedback';
-  const t=game.target,mode=modeOf();
+  const t=game.target;
   game.attempts++;SFX.shutter();setTimeout(()=>{SFX.wrong();audience('sigh');},150);
-  // 1) 错在哪：把拍错的那只亮出来说清楚
   item.el.classList.add('shake','focused');showBubble(item.el,true);
-  const what=diffHint(item,t,mode);
+  const what=diffHint(item,t);
   toast('❌ '+what,'bad',1500);speak(what);
-  // 2) 正确是什么：高亮目标并朗读正确线索
   setTimeout(()=>{
     if(game.session!==session)return;
-    item.el.classList.remove('shake','focused');showBubble(item.el,false);   // 第二阶段只留正确答案亮着
-    if(game.targetItem){inertiaDegPerSec=0;PlazaScene.panToWorldX(game.targetItem.spot.worldX,game.targetItem.spot.layer);game.targetItem.el.classList.add('hint','focused');showBubble(game.targetItem.el,true);}
-    toast('✅ '+clueZh(t,mode)+' · '+clueEn(t,mode),'',1900);speakSeq([clueEn(t,mode)]);
+    item.el.classList.remove('shake','focused');showBubble(item.el,false);
+    /* 高亮正确目标：动词题 pan 到角色；场景题 pan/zoom 到热点 */
+    if(t.type==='verb'){
+      const it=targetChar();
+      if(it){inertiaDegPerSec=0;
+        if(it.spot.indoor)zoomIntoBedroom();
+        else PlazaScene.panToWorldX(it.spot.worldX,it.spot.layer);
+        it.el.classList.add('hint','focused');showBubble(it.el,true);}
+    }else{
+      guideToSceneTarget(t);
+    }
+    toast('✅ '+clueZh(t)+' · '+clueEn(t),'',1900);speakSeq([clueEn(t)]);
   },1150);
-  // 3) 下一步：收掉高亮，回到同一题继续找
   setTimeout(()=>{
     if(game.session!==session)return;
     clearFocus();
-    game.wrongs.push(clueEn(t,mode));
+    game.wrongs.push(clueEn(t));
     game.state='playing';
   },2600);
 }
+function guideToSceneTarget(t){
+  inertiaDegPerSec=0;
+  if(['bed','pillow','blanket','lamp'].indexOf(t.word)>=0){
+    zoomIntoBedroom();
+    setTimeout(()=>PlazaScene.highlightHotspot(t.word,true),1200);
+  }else{
+    /* 月亮/星星/夜晚：转到夜景最浓的方向（咖啡馆扇区 yaw≈37） */
+    PlazaScene.panToWorldX(368,'back');
+  }
+}
 function useHint(){
   if(game.state!=='playing'||game.hinted)return;
-  game.hinted=true;inertiaDegPerSec=0;PlazaScene.panToWorldX(game.targetItem.spot.worldX,game.targetItem.spot.layer);game.targetItem.el.classList.add('hint','focused');
-  toast('💡 看闪烁的角色！就是它','',2000);speak('Look at the shining one!');
+  game.hinted=true;
+  const t=game.target;
+  if(t.type==='verb'){
+    const it=targetChar();
+    if(it){inertiaDegPerSec=0;
+      if(it.spot.indoor)zoomIntoBedroom();
+      else PlazaScene.panToWorldX(it.spot.worldX,it.spot.layer);
+      it.el.classList.add('hint','focused');}
+    toast('💡 看闪烁的角色！就是它','',2000);speak('Look at the shining one!');
+  }else{
+    guideToSceneTarget(t);
+    toast('💡 看闪烁的地方！就是那儿','',2000);speak('Look at the shining spot!');
+  }
 }
 
-/* ===== 结算：只有"拍完全场"一种结果 ===== */
+/* ===== 结算 ===== */
 function settle(){
   game.state='over';
-  clearSceneItems();
+  zoomOutToPlaza();
   const save=loadSave();
   duckBGM(true);
   SFX.win();stars();setTimeout(()=>SFX.star(),520);
@@ -1298,7 +1545,7 @@ function settle(){
   $('#resTitle').textContent='太棒了！';
   $('#champion').textContent='🏆 摄影大师 · 一共拍对 '+game.total+' 张';
   $('#starRow').innerHTML='<div class="bigStar on">⭐</div><div class="starCap">'+(first?'得到 1 颗星':('最好成绩 '+save.best+' 张一次拍对'))+'</div>';
-  const wrongs=[...new Set(game.wrongs)].slice(-6);   // 错词去重后回放
+  const wrongs=[...new Set(game.wrongs)].slice(-6);
   $('#resultList').innerHTML=
     '<div class="resRow win"><span class="rk">📸</span><span>一共拍对</span><span class="sc">'+game.total+' 张</span></div>'+
     '<div class="resRow"><span class="rk">🎯</span><span>一次就拍对</span><span class="sc">'+game.perfect+' 张</span></div>'+
@@ -1310,35 +1557,54 @@ function settle(){
 function backToMenu(){
   game.session++;
   game.state='menu';
+  zoomOutToPlaza();
   clearSceneItems();
+  PlazaScene.clearHotspots();
+  PlazaScene.setSceneOptions({dayNightSplit:false});
   $('#result').classList.add('hidden');$('#menu').classList.remove('hidden');duckBGM(false);
   $('#dots').innerHTML='';
   audience('cheer');
 }
-function posCount(){return (game.pos.noun?1:0)+(game.pos.verb?1:0)+(game.pos.prep?1:0);}
 function updateModeUI(){
-  $('#modeChallenge').classList.toggle('sel',game.gameMode==='challenge');
-  $('#modeFree').classList.toggle('sel',game.gameMode==='free');
-  document.querySelectorAll('.posChip').forEach(ch=>{
-    ch.classList.toggle('sel',!!game.pos[ch.dataset.pos]);
-  });
+  $('#modePractice').classList.toggle('sel',game.gameMode==='practice');
+  $('#modeLevel').classList.toggle('sel',game.gameMode==='level');
+  $('#levelRow').style.display=game.gameMode==='level'?'flex':'none';
 }
-$('#modeChallenge').addEventListener('click',()=>{SFX.btn();game.gameMode='challenge';updateModeUI();});
-$('#modeFree').addEventListener('click',()=>{SFX.btn();game.gameMode='free';updateModeUI();});
-document.querySelectorAll('.posChip').forEach(ch=>{
+$('#modePractice').addEventListener('click',()=>{SFX.btn();game.gameMode='practice';updateModeUI();});
+$('#modeLevel').addEventListener('click',()=>{SFX.btn();game.gameMode='level';updateModeUI();});
+document.querySelectorAll('.lvPick').forEach(ch=>{
   ch.addEventListener('click',()=>{
-    if(game.gameMode!=='free')game.gameMode='free';
-    const key=ch.dataset.pos;
-    if(game.pos[key]&&posCount()<=1){toast('至少选择 1 种词性','bad',1100);return;}
-    game.pos[key]=!game.pos[key];SFX.btn();updateModeUI();
+    if(ch.disabled)return;
+    document.querySelectorAll('.lvPick').forEach(c=>c.classList.remove('sel'));
+    ch.classList.add('sel');SFX.btn();
   });
 });
 updateModeUI();
 $('#menuBtn').addEventListener('click',()=>{SFX.btn();backToMenu();});
-$('#startBtn').addEventListener('click',()=>{SFX.btn();startGame();});
-$('#againBtn').addEventListener('click',()=>{SFX.btn();startGame();});
+$('#startBtn').addEventListener('click',()=>{
+  SFX.btn();
+  if(game.gameMode==='level'){
+    const sel=document.querySelector('.lvPick.sel');
+    startLevel(sel?sel.dataset.level:'level3');
+  }else{
+    startPractice();
+  }
+});
+$('#againBtn').addEventListener('click',()=>{
+  SFX.btn();
+  if(game.gameMode==='level'&&game.level)startLevel(game.level.id);else startPractice();
+});
 $('#homeBtn').addEventListener('click',()=>{SFX.btn();backToMenu();});
 $('#hintBtn').addEventListener('click',()=>{SFX.btn();useHint();});
+$('#shuffleBtn').addEventListener('click',()=>{
+  SFX.btn();
+  if(game.gameMode!=='practice')return;
+  buildPracticeScene();
+  toast('🔀 换了一批新动作！','good',1200);
+});
+/* 热点事件统一走这里 */
+PlazaScene.setHotspotHandler(onHotspot);
+
 /* ===== 音频解锁与静音开关 ===== */
 function unlockAudio(){
   initAudio();

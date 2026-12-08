@@ -19,10 +19,12 @@ const LAYER_CFG={
   front:{w:FRONT_W,scale:1,y:522,z:12}
 };
 const LANDMARKS={
-  under_tree:[157,887,1075,1810,1975,2812,20,67].map(x=>({layer:'back',worldX:x,ay:372})),
+  under_tree:[1810,1975,2812,20,67].map(x=>({layer:'back',worldX:x,ay:372})),  /* 157/887 在咖啡桌对坐区内，禁放第3人 */
   in_front_of_house:[500,2500,3060].map(x=>({layer:'back',worldX:x,ay:376})),
-  on_grass:[500,1040,1395,1700,2140,2665].map(x=>({layer:'back',worldX:x,ay:368})),
-  under_umbrella:[184,875].map(x=>({layer:'back',worldX:x,ay:374})),
+  at_cafe_door:[{layer:'back',worldX:318,ay:372},{layer:'back',worldX:420,ay:372}],
+  on_grass:[980,1810,2140,2665].map(x=>({layer:'back',worldX:x,ay:368})),
+  soil_patch:[{layer:'back',worldX:985,ay:370},{layer:'back',worldX:1038,ay:370}],
+  under_umbrella:[].map(x=>({layer:'back',worldX:x,ay:374})),  /* 全部位于对坐桌区，整体保留给桌边两人 */
   on_bench:[1956,3347,3626].map(x=>({layer:'mid',worldX:x,ay:422})),
   on_stairs:[894,1725,2850,3933].map(x=>({layer:'mid',worldX:x,ay:436})),
   by_lamp:[786,1115,1643,2249,2549,3029,3587,4223].map(x=>({layer:'mid',worldX:x,ay:440})),
@@ -41,12 +43,24 @@ const LANDMARKS={
   by_party_table:[{layer:'back',worldX:2255,ay:370}],
   by_easel:[{layer:'back',worldX:2380,ay:370}],
   by_goal:[{layer:'back',worldX:2680,ay:368}],
-  by_bus_stop:[{layer:'back',worldX:3340,ay:374}],
-  in_sky:[{layer:'back',worldX:1310,ay:150,air:true},{layer:'back',worldX:2200,ay:142,air:true},{layer:'back',worldX:3180,ay:155,air:true}]
+  by_bus_stop:[{layer:'back',worldX:3254,ay:374}],  /* 红绿灯 x3312 左侧 58px，面向红灯停下 */
+  in_sky:[{layer:'back',worldX:1310,ay:150,air:true},{layer:'back',worldX:2200,ay:142,air:true},{layer:'back',worldX:3180,ay:155,air:true}],
+  /* 咖啡馆二楼切开的卧室：第一个落点在床面上（给 sleep / wake up），第二个在房间地板右侧 */
+  in_bedroom:[
+    {layer:'back',worldX:368,ay:152,indoor:true,bedroom:true,scaleK:.55},
+    {layer:'back',worldX:402,ay:167,indoor:true,bedroom:true,scaleK:.5},
+    {layer:'back',worldX:338,ay:168,indoor:true,bedroom:true,scaleK:.5}
+  ],
+  by_picnic:[{layer:'back',worldX:1065,ay:342}],
+  by_bike_rack:[{layer:'back',worldX:3335,ay:356}],
+  at_swing:[{layer:'back',worldX:2275,ay:336}],
+  /* 中层护墙上的草丛（mid 层坐标，x 已按 MID_W 换算） */
+  by_bush:[120,515,1173,1571,1985,3120].map(x=>({layer:'mid',worldX:x,ay:440}))
 };
 const INK='#3b2b25',RIM='#fff8eb',SHADOW='rgba(38,26,20,.18)';
 let svg=null,mounted=false,yaw=60,panAnim=null;
 let gSky=null,gFar=null,gBack=null,gMid=null,gFloor=null,gNear=null,gPetals=null,gBirds=null;
+let gNight=null,glowEls=[];
 let petals=[],petalEls=[],birds=[],birdEls=[],lastTick=0;
 
 /* ---------- numbers & maths ---------- */
@@ -254,9 +268,9 @@ function umbrellaMarkup(blueYellow){
 function tableSetMarkup(){
   let o='';
   o+=pc(ellipseD(75,103,57,8),'rgba(45,43,32,.16)',{shadow:false,rim:false,inkW:0});
-  o+=pc(roundRectD(68,49,13,45,5),'#6c4b33',{shadow:1,inkW:1.6});
-  o+=pc(ellipseD(75,45,48,13),'#2f6651',{shadow:1,inkW:2});
-  o+=pc(ellipseD(75,41,45,10),'#3f8067',{shadow:false,inkW:1.2});
+  o+=pc(roundRectD(68,66,13,28,5),'#6c4b33',{shadow:1,inkW:1.6});
+  o+=pc(ellipseD(75,62,48,13),'#2f6651',{shadow:1,inkW:2});
+  o+=pc(ellipseD(75,58,45,10),'#3f8067',{shadow:false,inkW:1.2});
   const backs=[],seats=[];
   [[32,72],[116,72]].forEach(p=>{
     backs.push(roundRectD(p[0]-12,p[1]+9,24,22,8));
@@ -266,8 +280,8 @@ function tableSetMarkup(){
   o+=pc(seats.join(''),'#d7a260',{shadow:1,inkW:1.5});
   /* bistro pedestal refinement: curved chair backs, feet and table highlight */
   o+=strokePath('M20 84Q12 61 31 58M128 84Q136 61 117 58','#7a5136',4,.95);
-  o+=strokePath(lineD(75,93,55,102)+lineD(75,93,95,102)+lineD(75,93,75,103),'#5b3b2b',3,.9);
-  o+=strokePath(quadD(38,39,75,32,112,39),'rgba(255,248,235,.55)',2,.8);
+  o+=strokePath(lineD(75,88,55,102)+lineD(75,88,95,102)+lineD(75,88,75,103),'#5b3b2b',3,.9);
+  o+=strokePath(quadD(38,56,75,49,112,56),'rgba(255,248,235,.55)',2,.8);
   o+=pc(ellipseD(32,94,12,4),'#8a583b',{shadow:false,rimW:.6,inkW:.5});
   o+=pc(ellipseD(116,94,12,4),'#8a583b',{shadow:false,rimW:.6,inkW:.5});
   return o;
@@ -288,10 +302,8 @@ function cafeMarkup(){
   o+=strokePath(stripes,'#9c4936',3);
   o+=pc(roundRectD(67,77,420,15,6),'#a84f39',{shadow:1,inkW:1.8});
   /* ground-floor arched green door with transom */
-  o+=pc(archD(127,223,78,112),'#3b6e52',{shadow:1,inkW:2.1});
-  o+=pc(archD(140,232,52,29),'#a9d7d3',{shadow:false,inkW:1.2});
-  o+=strokePath(lineD(166,224,166,333),'#214633',2);
-  o+=pc(ellipseD(190,291,4.5,4.5),'#eac66f',{shadow:false,rimW:1,inkW:.8});
+  o+=pc(archD(127,223,78,112),'#21463a',{shadow:1,inkW:2.1});
+  o+=pc(archD(133,229,66,104),'#173527',{shadow:false,rimW:.8,inkW:.7});
   o+=pc(roundRectD(116,334,100,12,5),'#dfd4c2',{shadow:1,inkW:1.3});
   /* service counter window and striped scalloped awning */
   o+=pc(roundRectD(242,229,174,87,8),'#5b4335',{shadow:1,inkW:2});
@@ -353,9 +365,6 @@ function cafeMarkup(){
   o+=strokePath(lineD(149,313,187,313)+lineD(145,324,191,324),'#7a4b31',1.2,.75);
   o+=pc(roundRectD(165,255,22,29,3),'#e9a75f',{shadow:false,rimW:.7,inkW:.6});
   o+=pc(ellipseD(176,247,9,6),'#fff3ad',{shadow:false,rimW:.6,inkW:.5});
-  o+=pc(polyD([[137,232],[158,242],[158,333],[137,333]]),'#2f6048',{shadow:1,inkW:1.3});
-  o+=strokePath(lineD(166,232,166,261)+lineD(141,247,192,247),'#214633',1.6);
-  o+=pc(ellipseD(190,291,4.5,4.5),'#eac66f',{shadow:false,rimW:1,inkW:.8});
   o+=strokePath('M229 236Q327 252 423 236','rgba(38,26,20,.25)',5,.55);
   o+=pc(roundRectD(286,253,24,30,4),'#26343c',{shadow:false,rimW:.8,inkW:.8});
   o+=pc(roundRectD(291,247,14,9,3),'#596a70',{shadow:false,rimW:.5,inkW:.5});
@@ -527,28 +536,36 @@ function cartMarkup(){
 }
 
 function signMarkup(){
+  /* cute wooden directional signpost: three little arrow boards with a birdhouse on top */
   let o='';
-  o+=pc(polyD([[17,106],[52,12],[88,106],[67,106],[52,51],[38,106]]),'#8a583b',{shadow:1,inkW:1.8});
-  o+=pc(roundRectD(29,31,47,55,5),'#32443d',{shadow:1,inkW:1.5});
-  o+=strokePath(lineD(37,45,68,45)+lineD(37,57,64,57)+lineD(37,69,69,69),'#fff8eb',2);
-  o+=pc(ellipseD(52,26,7,7),'#ffe047',{shadow:false,rimW:.8,inkW:.6});
-  /* hinged chalkboard refinement with coffee cup doodle */
-  o+=strokePath(lineD(45,29,59,29)+lineD(29,86,17,106)+lineD(76,86,88,106),'#5f3724',1.6,.85);
-  o+=strokePath('M40 78Q40 69 49 69L56 69Q64 69 64 77Q64 84 54 84L46 84Q40 84 40 78Z','#fff8eb',1.7);
-  o+=strokePath('M64 73Q72 73 68 79Q65 82 62 80M45 64Q48 60 45 56M54 64Q57 60 54 56','#fff8eb',1.4);
-  o+=pc(ellipseD(52,89,19,3),'rgba(255,248,235,.35)',{shadow:false,rim:false,inkW:0});
+  o+=pc(ellipseD(52,110,30,5),'rgba(55,45,31,.18)',{shadow:false,rim:false,inkW:0});
+  o+=pc(roundRectD(47,18,10,92,4),'#8a583b',{shadow:1,inkW:1.6});
+  o+=strokePath(lineD(52,24,52,106),'#6f4328',1.6,.7);
+  /* arrow boards pointing left and right */
+  o+=pc(polyD([[52,26],[18,26],[10,34],[18,42],[52,42]]),'#d99b50',{shadow:1,inkW:1.4});
+  o+=pc(polyD([[52,48],[86,48],[94,56],[86,64],[52,64]]),'#e3c67e',{shadow:1,inkW:1.4});
+  o+=pc(polyD([[52,70],[20,70],[12,78],[20,86],[52,86]]),'#c98a4e',{shadow:1,inkW:1.4});
+  o+=strokePath(lineD(24,34,44,34)+lineD(60,56,80,56)+lineD(26,78,46,78),'#7a4b31',2.4,.85);
+  /* little round birdhouse perched on top */
+  o+=pc(ellipseD(52,12,13,11),'#e8957f',{shadow:1,inkW:1.4});
+  o+=pc(ellipseD(52,13,4.5,4.5),'#5f3724',{shadow:false,rimW:.8,inkW:.6});
+  o+=strokePath(lineD(52,18,52,21),'#5f3724',1.6,.9);
+  o+=pc(polyD([[38,8],[52,-2],[66,8]]),'#c86447',{shadow:1,inkW:1.3});
   return o;
 }
 
 function picnicMarkup(seed){
   const cols=[['#e95143','#fff2d5','#f6c944'],['#3f8fd6','#fff2d5','#ef8f3c'],['#f6c944','#fff2d5','#e95143']][seed%3];
   let o='';
-  o+=pc(polyD([[18,32],[151,15],[169,69],[36,82]]),cols[0],{shadow:1,inkW:1.7});
+  /* flat perspective trapezoid lying on the grass: narrow far edge, wide near edge */
+  o+=pc(polyD([[30,58],[150,50],[172,70],[12,80]]),cols[0],{shadow:1,inkW:1.7});
   for(let i=0;i<3;i++){
-    o+=pc(polyD([[31+i*43,29-i*3],[47+i*43,27-i*3],[65+i*43,76-i*2],[49+i*43,78-i*2]]),cols[(i+1)%3],{shadow:false,rimW:1,inkW:.7});
+    o+=pc(polyD([[58+i*32,57],[72+i*32,56],[94+i*32,73],[80+i*32,74]]),cols[(i+1)%3],{shadow:false,rimW:1,inkW:.7});
   }
-  o+=pc(ellipseD(127,41,16,9),'#d84d3f',{shadow:1,inkW:1.1});
-  o+=pc(roundRectD(120,40,15,20,6),'#fff8eb',{shadow:1,inkW:1});
+  o+=strokePath(lineD(24,66,160,58)+lineD(18,74,166,64),'rgba(255,248,235,.5)',1.6,.8);
+  o+=pc(roundRectD(118,52,28,18,5),'#b97945',{shadow:1,inkW:1.1});
+  o+=strokePath('M121 54Q132 40 143 54','#7a4b31',2.6);
+  o+=strokePath(lineD(120,59,144,59)+lineD(120,64,144,64),'#8a583b',1.4,.8);
   return o;
 }
 
@@ -697,33 +714,21 @@ function partyTableMarkup(){
 }
 
 function easelDeskMarkup(){
+  /* 立式画架：A 字三条腿 + 白色画布，和 draw 动作里内嵌画架同款剪纸风 */
   let o='';
-  o+=pc(ellipseD(95,177,79,10),'rgba(55,45,31,.15)',{shadow:false,rim:false,inkW:0});
-  /* compact paper-cut craft table: warm wood, tapered legs and a small drawer */
-  o+=strokePath(lineD(41,112,30,174)+lineD(145,112,158,174)+lineD(62,115,57,172)+lineD(124,115,130,172),'#8a583b',6);
-  o+=pc(roundRectD(43,101,108,23,6),'#b97945',{shadow:1,inkW:1.3});
-  o+=pc(roundRectD(70,106,50,13,4),'#e3c67e',{shadow:false,rimW:.8,inkW:.6});
-  o+=pc(ellipseD(95,112,3,3),'#7a4b31',{shadow:false,rim:false,inkW:0});
-  o+=pc(polyD([[29,88],[163,88],[151,106],[40,106]]),'#d99b50',{shadow:1,inkW:1.5});
-  o+=pc(polyD([[36,91],[155,91],[147,101],[44,101]]),'#e3c67e',{shadow:false,rimW:.8,inkW:.6});
-  /* drawing paper lying on the tabletop */
-  o+=pc(polyD([[51,72],[103,68],[111,91],[59,96]]),'#fff8eb',{shadow:1,inkW:1.1,oy:1});
-  o+=strokePath(quadD(61,87,76,73,93,84)+quadD(66,91,81,85,101,89),'#7bc9e3',2.3,.85);
-  o+=pc(ellipseD(95,75,5,4),'#ff9ab8',{shadow:false,rimW:.5,inkW:.4});
-  /* pencil pot and upright brushes */
-  o+=pc(roundRectD(124,69,25,32,5),'#7bc9e3',{shadow:1,inkW:1});
-  o+=strokePath(lineD(129,69,124,48)+lineD(137,69,138,45)+lineD(144,69,152,52),'#f2cc59',3);
-  o+=pc(ellipseD(124,46,3,4),'#c86447',{shadow:false,rimW:.4,inkW:.3});
-  o+=pc(ellipseD(138,43,3,4),'#3b2b25',{shadow:false,rimW:.4,inkW:.3});
-  o+=pc(ellipseD(152,50,3,4),'#ff9ab8',{shadow:false,rimW:.4,inkW:.3});
-  /* little paint dishes across the front edge */
-  o+=pc(ellipseD(52,101,8,4),'#c86447',{shadow:false,rimW:.7,inkW:.5});
-  o+=pc(ellipseD(69,102,8,4),'#f2cc59',{shadow:false,rimW:.7,inkW:.5});
-  o+=pc(ellipseD(86,102,8,4),'#9ec4b6',{shadow:false,rimW:.7,inkW:.5});
-  o+=pc(ellipseD(103,101,8,4),'#ff9ab8',{shadow:false,rimW:.7,inkW:.5});
+  o+=pc(ellipseD(80,148,62,8),'rgba(55,45,31,.15)',{shadow:false,rim:false,inkW:0});
+  o+=strokePath(lineD(80,18,44,146)+lineD(80,18,116,146)+lineD(80,20,80,150),'#8a583b',7);
+  o+=strokePath(lineD(52,108,108,108),'#8a583b',5);
+  o+=pc(roundRectD(38,26,84,64,4),'#fffaf0',{shadow:1,inkW:2.2});
+  o+=pc(ellipseD(66,44,10,10),'#ffd66d',{shadow:false,rimW:1,inkW:.9});
+  o+=strokePath(quadD(52,72,66,58,80,72)+lineD(56,72,56,80)+lineD(76,72,76,80)+lineD(52,80,80,80),'#397b8c',2.6,.9);
+  o+=strokePath('M48 84q10 -6 18 0t18 0t18 0','#f17868',2.6,.85);
+  o+=pc(roundRectD(96,100,26,12,3),'#b97945',{shadow:1,inkW:1});
+  o+=pc(ellipseD(102,106,2.6,2.6),'#e95143',{shadow:false,rim:false,inkW:0});
+  o+=pc(ellipseD(110,106,2.6,2.6),'#3f8fd6',{shadow:false,rim:false,inkW:0});
+  o+=pc(ellipseD(118,106,2.6,2.6),'#f6c944',{shadow:false,rim:false,inkW:0});
   return o;
 }
-
 function goalMarkup(){
   let o='';
   o+=pc(ellipseD(136,139,118,11),'rgba(55,69,39,.16)',{shadow:false,rim:false,inkW:0});
@@ -959,6 +964,7 @@ function backStripMarkup(){
   o+=use('pcSakura3',968,86,220,272);
   o+=use('pcSakura1',1698,80,225,278);
   o+=use('pcPicnic1',1004,270,126,61);
+  o+=useWrapped('pcSign',1562,252,88,97,PAN_W);
   o+=use('pcPond',1080,294,460,110);
   o+=use('pcSandbox',1510,260,265,92);
 
@@ -976,7 +982,7 @@ function backStripMarkup(){
   o+=use('pcSakura4',2705,108,175,216);
   o+=use('pcBakery',2760,-12,600,400);
   o+=use('pcBusStop',3305,158,235,165);
-  o+=use('pcBus',3345,224,215,108);
+  /* 公交车不再是画死的布景：改成 scActor（见 actors.js 段），start 按钮按下后能真的驶离再绕回来 */
   o+=use('pcBikeRack',3265,250,145,106);
   /* exact wrap copies of the two cherry trees crossing the 0/3600 seam */
   o+=use('pcSakura3',3500,65,240,297);
@@ -984,6 +990,14 @@ function backStripMarkup(){
   o+=use('pcSakura3',-100,65,240,297);
   o+=use('pcSakura1',-35,102,205,254);
 
+  /* warm glowing windows that fade in at night (opacity driven by updateNight) */
+  o+='<g class="nightGlowW" pointer-events="none">'
+    +'<rect class="nightGlow" x="528" y="92" width="100" height="82" rx="8" fill="rgba(255,202,106,.72)" opacity="0"/>'
+    +'<rect class="nightGlow" x="2908" y="135" width="80" height="61" rx="8" fill="rgba(255,202,106,.72)" opacity="0"/>'
+    +'<rect class="nightGlow" x="3093" y="135" width="80" height="61" rx="8" fill="rgba(255,202,106,.72)" opacity="0"/>'
+    +'<rect class="nightGlow" x="2471" y="192" width="56" height="52" rx="7" fill="rgba(255,202,106,.72)" opacity="0"/>'
+    +'<rect class="nightGlow" x="2626" y="192" width="56" height="52" rx="7" fill="rgba(255,202,106,.72)" opacity="0"/>'
+    +'</g>';
   /* small lawn flowers throughout, denser near the party field but still quiet */
   const fw=[],fy=[],fc=[];
   for(let i=0;i<46;i++){
@@ -1168,12 +1182,52 @@ function buildDefs(){
   defs.push('<g id="pcWorldNear" clip-path="url(#cpFront)">'+nearStripMarkup()+'</g>');
   return '<defs>'+defs.join('')+'</defs>';
 }
+function nightSkySvg(){
+  /* one SKY_W-period tile of night sky: gradient, twinkling stars, glowing moon.
+     tiled twice inside gNight so the 360 wrap stays seamless; stars/moon clickable. */
+  const pos=[[90,52,1],[210,108,.8],[330,40,1.2],[470,86,.9],[590,50,1],[700,120,.75],[960,44,1.1],[1080,96,.85],[180,160,.7],[420,140,.8],[620,168,.7],[1010,150,.75],[760,86,.9],[860,180,.65],[260,186,.65],[540,120,.7]];
+  let tile='';
+  /* big soft clickable night-sky area (the word "night") */
+  tile+='<rect class="ntSkyHs" data-hs="night" x="0" y="0" width="1200" height="212" fill="rgba(0,0,0,0)" pointer-events="auto" style="cursor:pointer"/>';
+  pos.forEach((p,i)=>{
+    const clickable=(i%4===0);
+    if(clickable){
+      tile+='<g class="ntClick" data-hs="star" pointer-events="auto" style="cursor:pointer" transform="translate('+p[0]+' '+p[1]+')">'
+        +'<circle r="26" fill="rgba(0,0,0,0)"/>'
+        +'<circle r="13" fill="rgba(255,243,168,.3)"/>'
+        +'<path class="ntStarS" transform="scale('+(p[2]*1.5)+')" d="M0 -9L2.5 -2.5L9 0L2.5 2.5L0 9L-2.5 2.5L-9 0L-2.5 -2.5Z" fill="#fff3a8" stroke="#fff8eb" stroke-width="1"/>'
+        +'</g>';
+    }else{
+      tile+='<path class="ntStarS" transform="translate('+p[0]+' '+p[1]+') scale('+(p[2]*1.3)+')" d="M0 -8L2.2 -2.2L8 0L2.2 2.2L0 8L-2.2 2.2L-8 0L-2.2 -2.2Z" fill="#fff8d0"/>';
+    }
+  });
+  /* glowing crescent moon, clickable */
+  tile+='<g class="ntMoonS ntClick" data-hs="moon" transform="translate(868 62)" pointer-events="auto" style="cursor:pointer">'
+    +'<circle r="47" fill="rgba(255,240,180,.28)"/>'
+    +'<circle r="30" fill="rgba(255,240,180,.35)"/>'
+    +'<circle r="22" fill="#fdf3c8" stroke="#fff8eb" stroke-width="2.5"/>'
+    +'<circle cx="8" cy="-5" r="19" fill="#e8d9a0" opacity=".45"/>'
+    +'</g>';
+  let o='<defs><linearGradient id="ntSkyGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="330">'
+    +'<stop offset="0" stop-color="#0a1430" stop-opacity=".97"/>'
+    +'<stop offset=".55" stop-color="#16254e" stop-opacity=".93"/>'
+    +'<stop offset=".85" stop-color="#22365e" stop-opacity=".88"/>'
+    +'<stop offset="1" stop-color="#2a3f74" stop-opacity=".6"/>'
+    +'</linearGradient></defs>';
+  /* 夜幕矩形加宽到两边永远移出视口（shift 范围 -1200..0，视口 960），
+     配合 90° smoothstep 透明度过渡带，转动时昼夜柔和渐变、没有硬竖边 */
+  o+='<rect x="-4200" y="0" width="8400" height="330" fill="url(#ntSkyGrad)" pointer-events="none"/>';
+  o+='<g class="ntTile">'+tile+'</g><g class="ntTile" transform="translate(1200 0)">'+tile+'</g>';
+  return o;
+}
+
 function buildBackSvg(){
   return buildDefs()
     +'<rect x="0" y="0" width="'+VIEW_W+'" height="'+VIEW_H+'" fill="url(#skyGrad)"/>'
     +'<circle cx="830" cy="70" r="88" fill="url(#sunGlow)"/>'
     +'<circle cx="830" cy="70" r="43" fill="#fff3a8" stroke="'+RIM+'" stroke-width="3"/>'
     +'<g id="gSky" transform="translate(0,0)"><use href="#pcSkyStrip"/><use href="#pcSkyStrip" x="'+SKY_W+'"/></g>'
+    +'<g id="gNight" opacity="0">'+nightSkySvg()+'</g>'
     +'<g id="gFar" transform="translate(0,0)"><use href="#pcFarStrip"/><use href="#pcFarStrip" x="'+FAR_W+'"/></g>'
      +'<g id="gBirds"></g>'
     +'<g id="gBack" transform="translate(0,0)"><use href="#pcWorldBack"/><use href="#pcWorldBack" x="'+BACK_W+'"/></g>';
@@ -1216,6 +1270,8 @@ function draw(){
     el.setAttribute('transform','translate('+n(p.x)+' '+n(p.y)+') rotate('+n(p.r*57.2957795)+') scale('+nf(p.s)+') translate(-9 -7)');
     el.setAttribute('opacity',p.o.toFixed(3));
   }
+  for(const a of actors)positionActor(a);
+  updateNight();
 }
 
 function seedBirds(){
@@ -1256,6 +1312,276 @@ function seedPetals(){
   }
 }
 
+/* ============================================================
+   场景演员（scActor）：固定在全景里的互动物 —— 可开合门、秋千、麦克风架、
+   红绿灯、启动按钮、土坑、树上栖息鸟、公交车、桌沿遮挡。
+   它们是 scene 里的绝对定位 DOM，每帧随镜头平移（与角色同一套 worldXToScreenX），
+   状态用 dataset.state 驱动，视觉全部内联 SVG / CSS，零外部资源。
+   ============================================================ */
+const actors=[];
+let sceneRoot=null,viewportEl=null,nightOverlay=null,nightPan=null,nightAmbient=null;
+let hotspotHandler=null;
+const sceneOpts={dayNightSplit:false};
+
+function addActor(spec){
+  const el=document.createElement('div');
+  el.className='scActor'+(spec.cls?' '+spec.cls:'');
+  el.id='actor_'+spec.id;
+  el.innerHTML=spec.html||'';
+  el.style.width=spec.w+'px';el.style.height=spec.h+'px';
+  el.style.zIndex=spec.z==null?5:spec.z;
+  sceneRoot.appendChild(el);
+  const a={id:spec.id,layer:spec.layer||'back',worldX:spec.worldX,ay:spec.ay,w:spec.w,h:spec.h,
+    scaleK:spec.scaleK||1,el:el,hotspot:!!spec.hotspot,tick:spec.tick||null,homeX:spec.worldX};
+  if(spec.state)el.dataset.state=spec.state;
+  if(spec.onClick){
+    el.style.pointerEvents='auto';
+    el.addEventListener('click',e=>{e.stopPropagation();spec.onClick(a);});
+  }
+  actors.push(a);
+  positionActor(a);
+  return a;
+}
+function removeActor(a){
+  const i=actors.indexOf(a);
+  if(i>=0)actors.splice(i,1);
+  if(a.el.parentNode)a.el.parentNode.removeChild(a.el);
+}
+function getActor(id){return actors.find(a=>a.id===id)||null;}
+function setActorState(id,state){const a=getActor(id);if(a)a.el.dataset.state=state;}
+function positionActor(a){
+  const cfg=LAYER_CFG[a.layer]||LAYER_CFG.back;
+  const sx=worldXToScreenX(a.worldX,a.layer);
+  if(sx<-280||sx>VIEW_W+280){a.el.style.display='none';return;}
+  a.el.style.display='';
+  const s=cfg.scale*a.scaleK;
+  a.el.style.left=n(sx-a.w/2)+'px';
+  a.el.style.top=n(a.ay-a.h)+'px';
+  a.el.style.transform='scale('+nf(s)+')';
+}
+
+/* ---------- 固定互动物的剪纸 SVG（world 像素坐标系） ---------- */
+function doorHtml(){
+  return '<div class="doorLeaf"><svg viewBox="0 0 58 102" width="58" height="102" style="width:100%;height:100%">'
+    +'<path d="M2 102V24Q2 3 29 3Q56 3 56 24V102Z" fill="#2f6048" stroke="'+RIM+'" stroke-width="3.4" stroke-linejoin="round"/>'
+    +'<path d="M2 102V24Q2 3 29 3Q56 3 56 24V102Z" fill="none" stroke="'+INK+'" stroke-width="2"/>'
+    +'<path d="M8 96V27Q8 10 29 10Q50 10 50 27V96Z" fill="#3b6e52" stroke="'+INK+'" stroke-width="1.4"/>'
+    +'<rect x="14" y="20" width="30" height="24" rx="5" fill="#a9d7d3" stroke="'+INK+'" stroke-width="1.5"/>'
+    +'<rect x="14" y="56" width="30" height="30" rx="5" fill="#2a5240" stroke="'+INK+'" stroke-width="1.3"/>'
+    +'<circle cx="47" cy="52" r="3.8" fill="#eac66f" stroke="'+INK+'" stroke-width="1.2"/>'
+    +'</svg></div>';
+}
+function swingHtml(){
+  return '<svg viewBox="0 0 130 150" width="130" height="150">'
+    +'<path d="M14 148L46 10M116 148L84 10M46 10L84 10" fill="none" stroke="'+RIM+'" stroke-width="9" stroke-linecap="round"/>'
+    +'<path d="M14 148L46 10M116 148L84 10M46 10L84 10" fill="none" stroke="#a5744c" stroke-width="5" stroke-linecap="round"/>'
+    +'<g class="swingSeat">'
+    +'<path d="M56 12L52 92M74 12L78 92" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/>'
+    +'<rect x="44" y="90" width="42" height="9" rx="4" fill="#e3863e" stroke="'+INK+'" stroke-width="2"/>'
+    +'</g></svg>';
+}
+function micHtml(){
+  return '<svg viewBox="0 0 36 92" width="36" height="92">'
+    +'<ellipse cx="18" cy="88" rx="14" ry="4" fill="#5a4a3a" stroke="'+INK+'" stroke-width="1.5"/>'
+    +'<path d="M18 86L18 24" stroke="#3a3f4a" stroke-width="4" stroke-linecap="round"/>'
+    +'<circle cx="18" cy="16" r="10" fill="#4a5560" stroke="'+RIM+'" stroke-width="2.5"/>'
+    +'<circle cx="18" cy="16" r="10" fill="none" stroke="'+INK+'" stroke-width="1.6"/>'
+    +'<path d="M11 13h14M11 17h14M13 9h10" stroke="#c9d4dc" stroke-width="1.2" fill="none"/>'
+    +'</svg>';
+}
+function trafficLightHtml(){
+  return '<svg viewBox="0 0 34 96" width="34" height="96">'
+    +'<path d="M17 96L17 40" stroke="#3a3f4a" stroke-width="5" stroke-linecap="round"/>'
+    +'<rect x="6" y="2" width="22" height="42" rx="7" fill="#2f3844" stroke="'+RIM+'" stroke-width="2.5"/>'
+    +'<rect x="6" y="2" width="22" height="42" rx="7" fill="none" stroke="'+INK+'" stroke-width="1.6"/>'
+    +'<circle class="tlR" cx="17" cy="12" r="5.5" fill="#e2453c"/>'
+    +'<circle class="tlY" cx="17" cy="23" r="5.5" fill="#7a6a3a"/>'
+    +'<circle class="tlG" cx="17" cy="34" r="5.5" fill="#3a6a4a"/>'
+    +'</svg>';
+}
+function startButtonHtml(){
+  return '<svg viewBox="0 0 40 50" width="40" height="50">'
+    +'<path d="M20 50L20 22" stroke="#5a4a3a" stroke-width="5" stroke-linecap="round"/>'
+    +'<rect x="6" y="4" width="28" height="20" rx="6" fill="#f0d9a8" stroke="'+INK+'" stroke-width="2"/>'
+    +'<circle cx="20" cy="14" r="7" fill="#e2453c" stroke="'+RIM+'" stroke-width="2.5"/>'
+    +'<circle cx="20" cy="14" r="7" fill="none" stroke="'+INK+'" stroke-width="1.4"/>'
+    +'</svg>';
+}
+function soilHtml(){
+  return '<svg viewBox="0 0 96 34" width="96" height="34">'
+    +'<ellipse cx="48" cy="26" rx="44" ry="7" fill="rgba(48,40,30,.18)"/>'
+    +'<path d="M8 27Q14 10 34 12Q44 2 58 9Q80 6 88 27Z" fill="#7d5232" stroke="'+RIM+'" stroke-width="3" stroke-linejoin="round"/>'
+    +'<path d="M8 27Q14 10 34 12Q44 2 58 9Q80 6 88 27Z" fill="none" stroke="'+INK+'" stroke-width="1.8"/>'
+    +'<path d="M24 20q6-4 12 0M48 15q6-4 12 0M60 22q5-3 10 0" fill="none" stroke="#5f3724" stroke-width="2" stroke-linecap="round"/>'
+    +'</svg>';
+}
+/* 树上栖息鸟：复用天空飞鸟的蓝白剪纸配色。perch 收翅 / look 转头 / sing 张嘴冒音符 */
+function perchBirdHtml(){
+  return '<div class="pbBody"><svg viewBox="0 0 64 54" width="64" height="54">'
+    +'<path class="pbNotes" d="M50 6q3-5 6-1M56 2v8" fill="none" stroke="none"/>'
+    +'<path d="M10 52q10 4 20 0" fill="none" stroke="#8a5a3b" stroke-width="4" stroke-linecap="round"/>'
+    +'<path d="M20 46l-2 6M28 46l2 6" stroke="#f0a13f" stroke-width="2.5" stroke-linecap="round"/>'
+    +'<ellipse cx="24" cy="36" rx="16" ry="11" fill="#fff8eb" stroke="'+INK+'" stroke-width="1.8"/>'
+    +'<path d="M12 32Q4 36 8 44Q14 42 16 36Z" fill="#8fd0ee" stroke="'+INK+'" stroke-width="1.4"/>'
+    +'<path d="M24 28q10 2 12 10q-8 4-16-2Z" fill="#6db9df" stroke="'+INK+'" stroke-width="1.4"/>'
+    +'<g class="pbHead">'
+    +'<circle cx="38" cy="22" r="10" fill="#fff8eb" stroke="'+INK+'" stroke-width="1.8"/>'
+    +'<path d="M46 20l9 3-9 3z" fill="#f0a13f" stroke="'+INK+'" stroke-width="1"/>'
+    +'<circle cx="40" cy="20" r="1.8" fill="'+INK+'"/>'
+    +'<path class="pbBeakOpen" d="M46 23l8 5-9 1z" fill="#f0a13f" stroke="'+INK+'" stroke-width=".8"/>'
+    +'</g></svg>'
+    +'<span class="note n1">♪</span><span class="note n2">♫</span><span class="note n3">♪</span></div>';
+}
+function tableCoverHtml(){
+  return '<svg viewBox="0 0 150 112" width="110" height="82" style="width:100%;height:100%">'
+    +'<ellipse cx="75" cy="62" rx="48" ry="13" fill="#2f6651" stroke="'+RIM+'" stroke-width="3"/>'
+    +'<ellipse cx="75" cy="62" rx="48" ry="13" fill="none" stroke="'+INK+'" stroke-width="1.8"/>'
+    +'<ellipse cx="75" cy="58" rx="45" ry="10" fill="#3f8067" stroke="'+INK+'" stroke-width="1.2"/>'
+    +'</svg>';
+}
+function busHtml(){
+  return '<svg viewBox="0 0 360 180" width="215" height="108" style="width:100%;height:100%"><use href="#pcBus"/></svg>';
+}
+
+/* ---------- 公交驶离 / 绕回 ---------- */
+let busDrive=null;
+function driveBus(){
+  if(busDrive)return;
+  const bus=getActor('bus');
+  if(!bus)return;
+  busDrive={dist:0};
+  setActorState('trafficLight','green');
+}
+function tickBus(dt){
+  if(!busDrive)return;
+  const bus=getActor('bus');
+  if(!bus){busDrive=null;return;}
+  busDrive.dist+=520*dt;
+  bus.worldX=(bus.homeX+busDrive.dist)%PAN_W;
+  if(busDrive.dist>=PAN_W){
+    bus.worldX=bus.homeX;
+    busDrive=null;
+    setActorState('trafficLight','red');
+  }
+}
+
+/* ---------- 固定演员一次性落位 ---------- */
+function seedActors(){
+  if(getActor('bus'))return;
+  addActor({id:'bus',worldX:3452,ay:332,w:215,h:108,z:5,html:busHtml()});
+  /* 咖啡馆大门：可开可合，盖在画好的门洞上；点击也能开合 */
+  addActor({id:'door',worldX:369,ay:359,w:70,h:122,z:5,state:'closed',scaleK:1.74,html:doorHtml(),
+    onClick:function(){toggleDoor();if(hotspotHandler)hotspotHandler('door',getActor('door'));}});
+  /* 固定秋千：框不动，座板/绳子轻轻摆 */
+  addActor({id:'swing',worldX:2275,ay:372,w:130,h:150,z:5,scaleK:1.25,html:swingHtml()});
+  /* 派对桌固定麦克风架 */
+  addActor({id:'partyMic',worldX:2282,ay:372,w:36,h:92,z:7,html:micHtml()});
+  /* 公交站固定红绿灯 + 启动按钮 */
+  addActor({id:'trafficLight',worldX:3312,ay:378,w:34,h:96,z:4,state:'red',html:trafficLightHtml()});
+  addActor({id:'startButton',worldX:3380,ay:376,w:40,h:50,z:7,html:startButtonHtml(),
+    onClick:function(){driveBus();if(hotspotHandler)hotspotHandler('start',getActor('startButton'));}});
+  /* 草地土坑：dig 的舞台，绝不在广场/家里/沙坑 */
+  addActor({id:'soilPatch',worldX:1010,ay:372,w:96,h:34,z:5,html:soilHtml()});
+  /* 树上栖息鸟：look / listen 的互动对象 */
+  addActor({id:'perchBird',worldX:162,ay:256,w:64,h:54,z:7,state:'perch',html:perchBirdHtml()});
+  /* 树下两组咖啡桌的桌沿遮挡：压住对坐角色的腿 */
+  addActor({id:'tableCover1',worldX:879,ay:346,w:110,h:82,z:7,scaleK:1.786,html:tableCoverHtml()});
+  addActor({id:'tableCover2',worldX:187,ay:349,w:110,h:82,z:7,scaleK:1.786,html:tableCoverHtml()});
+}
+function toggleDoor(){
+  const d=getActor('door');
+  if(!d)return;
+  setActorState('door',d.el.dataset.state==='open'?'closed':'open');
+}
+
+/* ---------- 场景热点：透明可点击层，随全景/卧室变焦同步 ---------- */
+function addHotspot(spec){
+  const layer=spec.layer||'back';
+  const baseScale=(LAYER_CFG[layer]||LAYER_CFG.back).scale;
+  const a=addActor({id:'hs_'+spec.id,layer:layer,worldX:spec.worldX,ay:spec.ay,
+    w:spec.w,h:spec.h,z:spec.z==null?14:spec.z,scaleK:spec.scaleK||(1/baseScale),
+    cls:'hotspot',hotspot:true,html:'<div class="hsRing"></div>'});
+  a.el.dataset.hs=spec.id;
+  a.el.style.pointerEvents='auto';
+  a.hsWord=spec.word;a.hsZh=spec.zh;
+  a.el.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(hotspotHandler)hotspotHandler(spec.id,a);
+  });
+  return a;
+}
+function clearHotspots(){
+  actors.filter(a=>a.hotspot).slice().forEach(removeActor);
+}
+function setHotspotHandler(fn){hotspotHandler=fn;}
+function highlightHotspot(id,on){
+  const a=getActor('hs_'+id);
+  if(a)a.el.classList.toggle('hsHi',!!on);
+}
+function hotspotActors(){return actors.filter(a=>a.hotspot);}
+
+/* ---------- 半昼半夜夜景 overlay（Level 3） ----------
+   两层：z2 的夜空层（渐变/月亮/星星/热点，pointer 只开给热点），
+   z14 的环境色罩（全景变暗变蓝）。透明度随镜头 yaw 平滑 crossfade。 */
+function nightAmount(){
+  if(!sceneOpts.dayNightSplit)return 0;
+  const d=Math.abs(((yaw-37+540)%360)-180);
+  if(d>=160)return 0;
+  if(d<=70)return 1;
+  const t=(d-70)/90;
+  return 1-(t*t*(3-2*t));
+}
+function buildNightOverlay(){
+  nightAmbient=document.createElement('div');
+  nightAmbient.id='nightAmbient';
+  const vp=sceneRoot||viewportEl;
+  vp.appendChild(nightAmbient);
+  if(!sceneOpts.dayNightSplit)nightAmbient.style.display='none';
+}
+function setSceneOptions(opts){
+  Object.assign(sceneOpts,opts||{});
+  if(nightAmbient)nightAmbient.style.display=sceneOpts.dayNightSplit?'':'none';
+}
+function updateNight(){
+  const na=sceneOpts.dayNightSplit?nightAmount():0;
+  if(gNight){
+    gNight.setAttribute('opacity',na.toFixed(3));
+    gNight.style.visibility=na<.02?'hidden':'visible';
+    gNight.setAttribute('transform','translate('+n(shiftFor(SKY_W,1/3))+',0)');
+  }
+  if(glowEls&&glowEls.length)glowEls.forEach(el=>{el.setAttribute('opacity',(na*.95).toFixed(3));});
+  if(nightAmbient){
+    nightAmbient.style.display=sceneOpts.dayNightSplit?'':'none';
+    /* 很轻的一层冷色环境光，保住夜晚氛围但房子/角色都清晰 */
+    nightAmbient.style.opacity=(na*.15).toFixed(3);
+    nightAmbient.style.visibility=na<.02?'hidden':'visible';
+  }
+  if(gBirds)gBirds.style.opacity=(1-na*.96).toFixed(3);
+}
+
+/* ---------- 卧室变焦运镜 ----------
+   点房子 → 镜头先 pan 到咖啡馆，再整体 translate+scale 推近二楼卧室；
+   所有角色/热点都是 scene 的子节点，跟随同一个 transform，点击依然准确。 */
+let zoomed=false;
+function isZoomed(){return zoomed;}
+function zoomToBedroom(){
+  if(zoomed)return;
+  panToWorldX(368,'back');
+  setTimeout(()=>{
+    if(zoomed)return;
+    zoomed=true;
+    const Z=2.6,px=480,py=150;
+    sceneRoot.style.transform='translate('+n(480-px*Z)+'px, '+n(272-py*Z)+'px) scale('+Z+')';
+    sceneRoot.classList.add('zoomedIn');
+  },1150);
+}
+function zoomReset(){
+  if(!zoomed)return;
+  zoomed=false;
+  sceneRoot.style.transform='';
+  sceneRoot.classList.remove('zoomedIn');
+}
+
 /* ---------- public state ---------- */
 function tick(nowMs){
   if(!mounted)return;
@@ -1271,13 +1597,15 @@ function tick(nowMs){
     if(p.x>VIEW_W+25){p.x=-25;p.y=30+Math.random()*300;}
     if(p.y>VIEW_H+20){p.y=-20;p.x=Math.random()*VIEW_W;}
   }
+  const nightNow=sceneOpts.dayNightSplit?nightAmount():0;
   for(const b of birds){
-    b.x+=b.vx*dt;
+    if(nightNow<.55)b.x+=b.vx*dt;
     b.flap+=(6.5+Math.abs(b.vx)*.045)*dt;
     b.y=b.baseY+Math.sin(nowMs*.0016+b.phase)*11;
     if(b.vx>0&&b.x>VIEW_W+45){b.x=-45;b.baseY=48+Math.random()*130;}
     if(b.vx<0&&b.x<-45){b.x=VIEW_W+45;b.baseY=48+Math.random()*130;}
   }
+  tickBus(dt);
   draw();
 }
 function worldXToScreenX(wx,layer){
@@ -1318,6 +1646,14 @@ function mount(sceneEl){
   const svgFloor=mk('plazaSvgFloor',buildStripSvg('pcWorldFloor','gFloor',FRONT_W));
   const svgNear=mk('plazaSvgNear',buildStripSvg('pcWorldNear','gNear',FRONT_W,'<g id="gPetals"></g>'));
   gSky=svg.querySelector('#gSky');
+  gNight=svg.querySelector('#gNight');
+  svg.querySelectorAll('#gNight [data-hs]').forEach(elm=>{
+    elm.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(hotspotHandler&&elm.dataset.hs)hotspotHandler(elm.dataset.hs,{el:elm,skyHs:true,hsWord:elm.dataset.hs});
+    });
+  });
+  glowEls=svg.querySelectorAll('.nightGlow');
   gFar=svg.querySelector('#gFar');
   gBack=svg.querySelector('#gBack');
   gBirds=svg.querySelector('#gBirds');
@@ -1325,7 +1661,11 @@ function mount(sceneEl){
   gFloor=svgFloor.querySelector('#gFloor');
   gNear=svgNear.querySelector('#gNear');
   gPetals=svgNear.querySelector('#gPetals');
+  sceneRoot=sceneEl;
+  viewportEl=sceneEl.parentNode||sceneEl;
   seedPetals();seedBirds();
+  seedActors();
+  buildNightOverlay();
   mounted=true;draw();
   return svg;
 }
@@ -1341,6 +1681,20 @@ window.PlazaScene={
   panToWorldX:panToWorldX,
   worldXToScreenX:worldXToScreenX,
   sectorLabel:sectorLabel,
-  tick:tick
+  tick:tick,
+  /* 场景演员 / 热点 / 夜景 / 卧室变焦 API（I-Spy 专用，shared 零改动） */
+  setSceneOptions:setSceneOptions,
+  addHotspot:addHotspot,
+  clearHotspots:clearHotspots,
+  setHotspotHandler:setHotspotHandler,
+  highlightHotspot:highlightHotspot,
+  hotspotActors:hotspotActors,
+  getActor:getActor,
+  setActorState:setActorState,
+  toggleDoor:toggleDoor,
+  driveBus:driveBus,
+  zoomToBedroom:zoomToBedroom,
+  zoomReset:zoomReset,
+  isZoomed:isZoomed
 };
 })();

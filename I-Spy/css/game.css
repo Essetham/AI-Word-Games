@@ -56,7 +56,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 @keyframes treeSway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
 
 /* 物品 */
-.item{position:absolute;z-index:4;cursor:pointer;transition:filter .2s;transform-origin:center bottom;outline:none}
+.item{position:absolute;z-index:4;cursor:pointer;transition:filter .2s;transform-origin:center bottom;outline:none;pointer-events:none}
+.item .hitbox{position:absolute;pointer-events:auto;cursor:pointer;z-index:2}
+.item:has(.hitbox:hover){filter:drop-shadow(0 0 8px rgba(255,255,255,.95))}
 .item::before{content:"";position:absolute;left:0;right:0;top:-46px;bottom:0;z-index:0}
 .item:hover{filter:drop-shadow(0 0 8px rgba(255,255,255,.95))}
 .item.focused{filter:drop-shadow(0 0 10px #ffd45e)}
@@ -230,3 +232,92 @@ html,body{width:100%;height:100%;overflow:hidden;background:#16212b;font-family:
 @keyframes cutTop{0%{transform:translateY(-101%)}32%,58%{transform:translateY(0)}100%{transform:translateY(-101%)}}
 @keyframes cutBot{0%{transform:translateY(101%)}32%,58%{transform:translateY(0)}100%{transform:translateY(101%)}}
 @keyframes cutTxt{0%,18%,75%,100%{opacity:0}30%,60%{opacity:1}}
+
+/* ===== 练习 / 关卡双模式 · 场景演员 · 夜景 · 卧室变焦 ===== */
+.hidden{display:none!important}
+.lvPick.soon{opacity:.45;cursor:not-allowed}
+.posChip.lvPick.sel{border-color:#8e6fd0;background:#f0eaff;color:#5b3fa8;box-shadow:0 3px 0 #cdbbf0}
+#shuffleBtn{cursor:pointer;background:#fff;border:3px solid #b9d7f0;border-radius:26px;padding:8px 14px;font-size:14px;font-weight:900;color:#3a7ab0;box-shadow:0 3px 0 #b9d7f0;white-space:nowrap}
+#shuffleBtn:hover{transform:translateY(-1px)}
+
+/* 卧室变焦：scene 整体 transform 推近，所有角色/热点/夜景同步跟随 */
+.scene{transform-origin:0 0;transition:transform 1.1s cubic-bezier(.5,.04,.2,1)}
+#backToPlaza{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:36;cursor:pointer;background:linear-gradient(#fff8e2,#ffedbe);border:4px solid #ffb03a;border-radius:30px;padding:12px 26px;font-size:20px;font-weight:900;color:#c8741c;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#backToPlaza:hover{transform:translateX(-50%) translateY(-2px)}
+.scene.zoomedIn .item{z-index:6}
+
+/* 场景演员：固定互动物（门/秋千/麦克风/红绿灯/按钮/土坑/栖息鸟/公交/桌沿） */
+.scActor{position:absolute;pointer-events:none;transform-origin:50% 100%;z-index:5}
+.scActor svg{display:block;overflow:visible}
+.scActor.hotspot{cursor:pointer;z-index:14}
+.hsRing{position:absolute;inset:-6px;border-radius:16px;border:3px solid transparent;transition:border-color .2s,background .2s}
+.hotspot:hover .hsRing{border-color:rgba(255,220,120,.95);background:rgba(255,236,160,.14)}
+.hotspot.hsHi .hsRing{border-color:rgba(255,220,120,.95);background:rgba(255,236,160,.14);animation:hsPulse 1s ease-in-out infinite}
+@keyframes hsPulse{0%,100%{border-color:rgba(255,214,90,.4);box-shadow:0 0 4px rgba(255,214,90,.3)}50%{border-color:#ffd000;box-shadow:0 0 18px rgba(255,208,0,.85)}}
+
+/* 可开合门：绕左侧门轴 3D 开合 */
+#actor_door .doorLeaf{transform-origin:0 100%;transition:transform .8s cubic-bezier(.45,.02,.25,1)}
+#actor_door[data-state="open"] .doorLeaf{transform:perspective(520px) rotateY(-76deg)}
+#actor_door{cursor:pointer}
+
+/* 固定秋千：框静止，座板+绳子轻轻荡 */
+.swingSeat{transform-box:fill-box;transform-origin:50% 0%;animation:swingSway 2.8s ease-in-out infinite alternate}
+@keyframes swingSway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+
+/* 红绿灯 */
+#actor_trafficLight .tlR{fill:#e2453c}
+#actor_trafficLight[data-state="green"] .tlR{fill:#6a3a3a}
+#actor_trafficLight[data-state="green"] .tlG{fill:#52c45c}
+#actor_startButton{cursor:pointer}
+#actor_startButton:hover{filter:drop-shadow(0 0 6px rgba(255,230,150,.9))}
+
+/* 树上栖息鸟：perch 安静 / look 转头 / sing 张嘴冒音符 */
+#actor_perchBird .pbHead{transform-box:fill-box;transform-origin:50% 85%}
+#actor_perchBird[data-state="look"] .pbHead{animation:pbLook 2.2s ease-in-out infinite}
+@keyframes pbLook{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}70%{transform:rotate(10deg)}}
+#actor_perchBird .pbBeakOpen{opacity:0}
+#actor_perchBird[data-state="sing"] .pbBeakOpen{opacity:1}
+#actor_perchBird[data-state="sing"] .pbHead{animation:pbSing .8s ease-in-out infinite}
+@keyframes pbSing{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-5deg) translateY(-2px)}}
+#actor_perchBird .note{position:absolute;font-size:20px;font-weight:900;color:#4a90c8;text-shadow:0 1px 0 #fff;opacity:0;pointer-events:none}
+#actor_perchBird[data-state="sing"] .note{animation:noteFloat 2s ease-out infinite}
+#actor_perchBird .note.n1{left:44px;top:-4px}
+#actor_perchBird .note.n2{left:52px;top:2px;animation-delay:.65s!important;font-size:16px}
+#actor_perchBird .note.n3{left:38px;top:0;animation-delay:1.3s!important;font-size:14px}
+@keyframes noteFloat{0%{opacity:0;transform:translateY(6px) scale(.7)}25%{opacity:1}100%{opacity:0;transform:translateY(-30px) scale(1.1)}}
+
+/* ===== 夜景 overlay（Level 3 半昼半夜） ===== */
+#nightOverlay{position:absolute;left:0;top:0;width:960px;height:544px;z-index:2;pointer-events:none;overflow:hidden}
+.nightGrad{position:absolute;left:0;top:0;width:100%;height:64%;background:linear-gradient(rgba(10,20,48,.92) 0%,rgba(22,37,78,.78) 55%,rgba(42,63,116,.55) 88%,rgba(42,63,116,0) 100%)}
+.nightPan{position:absolute;left:0;top:0;width:2400px;height:290px;will-change:transform}
+.nightCopy{position:absolute;left:0;top:0;width:1200px;height:290px}
+.nightCopy+.nightCopy{left:1200px}
+.ntStar{position:absolute;width:16px;height:16px;background:#fff8d0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 6px #fff3a8);animation:twinkle 2.4s ease-in-out infinite alternate}
+.ntStar:nth-child(odd){animation-duration:3.1s;animation-delay:.7s}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+.ntMoon{position:absolute;left:810px;top:26px;width:96px;height:96px}
+.moonGlow{position:absolute;inset:-26px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,180,.5),rgba(255,240,180,0) 70%)}
+.moonBody{position:absolute;inset:8px;border-radius:50%;background:#fdf3c8;box-shadow:inset -14px -8px 0 #e8d9a0}
+.hsNightSky{position:absolute;left:0;top:0;width:1200px;height:200px}
+.hsSkyHs{pointer-events:auto;cursor:pointer}
+.ntStar.hsStar:hover,.ntMoon:hover{filter:drop-shadow(0 0 12px #ffe57a) brightness(1.2)}
+#nightOverlay .hsNightSky{z-index:0}
+#nightOverlay .ntStar,#nightOverlay .ntMoon{z-index:1}
+.ntMoon{pointer-events:auto}
+#nightAmbient{position:absolute;left:0;top:0;width:960px;height:544px;z-index:14;pointer-events:none;background:rgba(18,28,78,.42)}
+
+/* 练习模式学习卡 */
+#learnCard{position:relative;display:flex;align-items:center;gap:16px;background:#fff;border:4px solid #6fb7e8;border-radius:20px;padding:12px 22px;box-shadow:0 6px 0 #4a97d0,0 10px 24px #0002;min-width:480px}
+#learnCard .tag{position:absolute;left:14px;top:-15px;background:#3a97e0;color:#fff;font-size:13px;font-weight:900;letter-spacing:1px;padding:3px 14px;border-radius:12px;box-shadow:0 3px 0 #2a74b0}
+#learnCard .lcWord{font-size:30px;font-weight:900;color:#2a6a9e;line-height:1.1;white-space:nowrap}
+#learnCard .lcZh{font-size:15px;font-weight:800;color:#8a7357;margin-top:3px;white-space:nowrap}
+#learnCard .lcHint{font-size:12px;font-weight:700;color:#a08a70;max-width:200px;line-height:1.5}
+
+/* 角色镜像（同桌对坐）：气泡是独立 DOM，天然不镜像、仍指着头 */
+.item.mirrored .critter{transform:scaleX(-1)}
+
+/* SVG 夜空（gNight 内）：星星闪烁、月亮发光 */
+.ntStarS{filter:drop-shadow(0 0 4px #fff3a8);animation:ntTw 2.6s ease-in-out infinite alternate}
+.ntTile .ntStarS:nth-child(odd){animation-duration:3.3s;animation-delay:.8s}
+@keyframes ntTw{from{opacity:.55}to{opacity:1}}
+.ntClick:hover{filter:drop-shadow(0 0 9px #ffe57a) brightness(1.25)}

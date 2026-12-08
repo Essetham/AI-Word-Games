@@ -21,10 +21,12 @@
   </div>
   <button class="rotBtn left" id="rotLeft" aria-label="向左转">◀</button>
   <button class="rotBtn right" id="rotRight" aria-label="向右转">▶</button>
+  <button id="backToPlaza" class="hidden" type="button">↩ 返回广场 / Back to Plaza</button>
   <div id="flash"></div>
   <div id="hud">
-    <div id="levelInfo">第 1 / 12 张</div>
+    <div id="levelInfo">练习模式</div>
     <div id="levelProgress"><span class="lab">拍摄进度</span><div id="dots" style="display:flex;gap:9px"></div></div>
+    <button id="shuffleBtn" type="button" class="hidden">🔀 换一批</button>
     <button id="menuBtn" type="button">🏠 菜单</button>
   </div>
   <button id="soundBtn" title="声音：开">🔊</button>
@@ -35,11 +37,17 @@
     <div id="refCard">
       <div class="tag">PHOTO TARGET · 参考图</div>
       <div class="wordCol"><div class="w" id="wNoun">bear</div><div class="z" id="zNoun">熊</div></div>
-      <div class="wordSep" id="sep1"></div>
-      <div class="wordCol place" id="colPlace"><div class="w" id="wPlace">on the chair</div><div class="z" id="zPlace">在椅子上</div></div>
-      <div class="wordSep" id="sep2" style="display:none"></div>
+      <div class="wordSep" id="sep1" style="display:none"></div>
       <div class="wordCol act" id="colAct"><div class="w" id="wAct">sleep</div><div class="z" id="zAct">睡觉</div></div>
       <div id="poseIcon"></div>
+    </div>
+    <div id="learnCard" class="hidden">
+      <div class="tag">点一点 · 学单词</div>
+      <div class="lcBody">
+        <div class="lcWord" id="lcWord">cat · sleep on bed</div>
+        <div class="lcZh" id="lcZh">猫 · 在床上睡觉</div>
+      </div>
+      <div class="lcHint">👆 点击广场里的角色、小鸟、门、秋千、月亮……听听它们怎么说</div>
     </div>
     <div id="instruction"></div>
     <div id="hintBtn" role="button" tabindex="0">💡 提示</div>
@@ -50,20 +58,19 @@
     <div class="menuCard">
       <h3>选择玩法，慢慢找</h3>
       <div class="modeSwitch">
-        <button type="button" class="modeCard sel" id="modeChallenge"><div class="mt">🏆 挑战模式</div><div class="md">连续 12 张，从名词→物品→动词→介词→综合递进。</div></button>
-        <button type="button" class="modeCard" id="modeFree"><div class="mt">🎨 自由模式</div><div class="md">自由选择词性，连续练习不限张数。</div></button>
+        <button type="button" class="modeCard sel" id="modePractice"><div class="mt">🎨 练习模式</div><div class="md">自由探索广场，点一点角色和场景物，听单词、学短语。点「换一批」看完全部 39 个动作。</div></button>
+        <button type="button" class="modeCard" id="modeLevel"><div class="mt">🏆 关卡模式</div><div class="md">听词找目标：角色、动作，还有月亮、星星、小床……拍完一关的全部单词！</div></button>
       </div>
-      <div class="posRow" id="posRow">
-        <button type="button" class="posChip sel" data-pos="noun">名词 Noun</button>
-        <button type="button" class="posChip" data-pos="verb">动词 Verb</button>
-        <button type="button" class="posChip" data-pos="prep">介词 Preposition</button>
+      <div class="posRow" id="levelRow" style="display:none">
+        <button type="button" class="posChip lvPick sel" data-level="level3">Level 3 · 晚安卧室 🌙</button>
+        <button type="button" class="posChip lvPick soon" data-level="level2" disabled>Level 2 · 农场动物 🔜</button>
+        <button type="button" class="posChip lvPick soon" data-level="level16" disabled>Level 16 · 海滩 🔜</button>
       </div>
-      <div class="posHint">自由模式至少选择 1 种词性，可单选或多选。</div>
       <div class="rules">
         <div>👂 <b>先听</b>，再找</div>
         <div>📸 <b>点一下</b>，就拍照</div>
         <div>🔄 <b>拖动/方向键</b>，360° 找目标</div>
-        <div>💡 拍错了，<b>再试一次</b></div>
+        <div>🏠 <b>点房子</b>， zoom 进卧室</div>
       </div>
       <button class="bigBtn" id="startBtn">开始</button>
     </div>
@@ -80,13 +87,6 @@
     </div>
   </div>
 </div></div>
-
-
-
-
-
-
-
 
 <script src="../shared/motion/tween.js"></script>
 <script src="../shared/motion/rig.js"></script>
